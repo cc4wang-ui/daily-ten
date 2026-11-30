@@ -130,7 +130,7 @@ try {
     if (!Number.isInteger(v.views) || v.views <= 0) fail('videos', `${v.id}：缺觀看數`);
   }
   const gym = JSON.parse(read('data/gym.json')), st = JSON.parse(read('data/stretch.json'));
-  for (const e of [...gym.templates.upper, ...gym.templates.lower]) if (!ids.has(e.id)) fail('videos', `健身房動作缺示範：${e.id}`);
+  for (const e of [...gym.templates.upper, ...gym.templates.lower, ...(gym.templates.home || [])]) if (!ids.has(e.id)) fail('videos', `健身房動作缺示範：${e.id}`);
   for (const e of st.items) { if (!ids.has(e.id)) fail('videos', `伸展項目缺示範：${e.id}`); if (e.video2 && !ids.has(e.video2)) fail('videos', `伸展第二支示範不存在：${e.video2}`); }
 } catch (e) { fail('videos', `data/videos.json、gym.json 或 stretch.json 讀取失敗：${e.message}`); }
 

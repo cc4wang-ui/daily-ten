@@ -14,7 +14,8 @@
       "d9_level": "等級：下一級需 200 + 50 × (level − 1) XP，只有一個總等級。",
       "d10_streak": "連續天數＝連續的『活動日』（當天任一習慣完成）。每連續 7 天得 1 張 Freeze，最多 2 張，漏一天自動用掉 1 張、連續不斷。沒 Freeze 時連續歸零，但不扣 XP、不羞辱；中斷後第一次回來的活動日 +20 XP（回歸）。",
       "d11_pr": "健身房每個動作的最佳重量（同次數 ≥ 之前）或最佳估計 1RM 創新高＝PR，+10 XP（一次課每個動作最多 1 次）。",
-      "d12_pause": "暫停（休息／生病／旅行）的日子不算漏掉：不耗 Freeze、不斷連續、不計週目標分母。"
+      "d12_pause": "暫停（休息／生病／旅行）的日子不算漏掉：不耗 Freeze、不斷連續、不計週目標分母。",
+      "d13_home": "居家全身（2026-11-30）：沒有健身房時的替代課，算在同一個健身房習慣裡——XP、每週 4 次、Perfect Day、連續天數都與健身房課相同（habits.gym.homeCounts 改成 false 就不計入每週次數與 Perfect Day，只拿 XP）。不記重量所以沒有重量 PR；上半身／腿日的輪替不受居家課影響。"
     }
   },
   "day": {
@@ -29,7 +30,9 @@
         "complete": 100,
         "partial": 50
       },
-      "partialMinRatio": 0.5
+      "partialMinRatio": 0.5,
+      "homeLabel": "居家全身",
+      "homeCounts": true
     },
     "stretch": {
       "label": "晨間伸展",
@@ -82,12 +85,15 @@
   },
   "rest": {
     "compoundSec": 150,
-    "isolationSec": 75
+    "isolationSec": 75,
+    "homeCompoundSec": 90,
+    "homeIsolationSec": 60
   },
   "progression": {
     "upperIncrementKg": 2.5,
     "lowerIncrementKg": 5,
-    "rule": "全部正式組都做到次數範圍頂端才加最小增量；否則先加次數。"
+    "rule": "全部正式組都做到次數範圍頂端才加最小增量；否則先加次數。",
+    "homeRule": "全部組數都做到次數範圍頂端，下次就換難一點的做法（放慢、頂端停 1 秒、彈力帶握短）；否則每組多 1 下。"
   },
   "stretch": {
     "fullMinutes": 15,

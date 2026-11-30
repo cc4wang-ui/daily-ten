@@ -17,7 +17,7 @@ function nextAction(sum) {
   const dow = new Date(`${t.date}T12:00:00`).getDay();
   const gymPlanned = gymDays.includes(dow);
   if (!t.stretch.done) return { habit: 'stretch', screen: 's-stretch', title: `晨間伸展 ${rules().stretch.fullMinutes} 分鐘`, sub: '一次點擊開始，做完自動記錄', xp: rules().habits.stretch.xp.full };
-  if (!t.gym.done && (gymPlanned || w.gym.count < w.gym.target)) return { habit: 'gym', screen: 's-gym', title: `健身房：${t.gym.nextLabel}`, sub: gymPlanned ? '今天是你排的健身房日' : `本週還差 ${w.gym.target - w.gym.count} 次`, xp: rules().habits.gym.xp.complete };
+  if (!t.gym.done && (gymPlanned || w.gym.count < w.gym.target)) return { habit: 'gym', screen: 's-gym', title: `${t.gym.nextLabel === rules().habits.gym.homeLabel ? '居家訓練' : '健身房'}：${t.gym.nextLabel}`, sub: gymPlanned ? (t.gym.nextLabel === rules().habits.gym.homeLabel ? '今天是你排的訓練日' : '今天是你排的健身房日') : `本週還差 ${w.gym.target - w.gym.count} 次`, xp: rules().habits.gym.xp.complete };
   if (!t.explore.done && w.explore.count < w.explore.target) return { habit: 'explore', screen: 's-explore', title: '本週的新事物', sub: '看看這週要試什麼', xp: rules().habits.explore.xp.complete };
   return null;
 }
@@ -48,7 +48,7 @@ export function renderHome() {
     ? `<section class="hero ${next.habit}" aria-labelledby="hero-t"><p class="label">下一步</p><h2 id="hero-t">${esc(next.title)}</h2><p class="label" style="margin-bottom:12px">${esc(next.sub)} · <span class="xp-pill">+${next.xp} XP</span></p><button type="button" class="btn" id="hero-go" data-s="${next.screen}">${icon('play', { size: 20 })}開始</button></section>`
     : `<section class="hero done" aria-labelledby="hero-t"><p class="label">今天</p><h2 id="hero-t">${t.perfect ? 'Perfect Day，今天都完成了。' : '今天的任務都完成了。'}</h2><p class="label"><span class="xp-pill">今日 +${t.xp} XP</span></p></section>`;
 
-  const gymSub = t.gym.done ? `${t.gym.session.label} · ${num(t.gym.session.volume)} kg` : t.gym.partial ? `${t.gym.session.label} 做了一部分` : `下一次：${t.gym.nextLabel} · 本週 ${w.gym.count}/${w.gym.target}`;
+  const gymSub = t.gym.done ? (t.gym.session.label === R.habits.gym.homeLabel ? `${t.gym.session.label} · ${t.gym.session.done} 組` : `${t.gym.session.label} · ${num(t.gym.session.volume)} kg`) : t.gym.partial ? `${t.gym.session.label} 做了一部分` : `下一次：${t.gym.nextLabel} · 本週 ${w.gym.count}/${w.gym.target}`;
   const stSub = t.stretch.done ? (t.stretch.variant === 'full' ? `${R.stretch.fullMinutes} 分鐘完成 · 本週 ${w.stretch.count}/${w.stretch.target}` : `${R.stretch.shortMinutes} 分鐘短版完成 · 本週 ${w.stretch.count}/${w.stretch.target}`) : `${R.stretch.fullMinutes} 分（短版 ${R.stretch.shortMinutes} 分）· 本週 ${w.stretch.count}/${w.stretch.target}`;
   const cur = v4().explore.current;
   const exSub = t.explore.done ? '這週的新事物完成了' : w.explore.count >= w.explore.target ? '本週已達標，多試一件也可以' : cur ? '本週任務已抽好，去看看' : '抽一件這週要試的新事物';

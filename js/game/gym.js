@@ -15,6 +15,7 @@ export function repRange(reps) {
   return m ? { min: Number(m[1]), max: Number(m[2]) } : { min: 6, max: 10 };
 }
 export function templateFor(label, gymData) {
+  if (gymData.homeLabel && label === gymData.homeLabel && gymData.templates.home) return { label, type: 'home', exercises: gymData.templates.home };
   const seq = gymData.sequence;
   const idx = seq.indexOf(label);
   const type = idx >= 0 && idx % 2 === 1 ? 'lower' : 'upper';
@@ -27,14 +28,20 @@ export function lastSetsFor(sessions, exerciseId) {
     const ex = (s.exercises || []).find((e) => e.id === exerciseId);
     if (!ex) continue;
     const done = (ex.sets || []).filter((st) => st.done && (st.weight > 0 || st.reps > 0));
-    if (done.length) return done.map((st) => ({ weight: st.weight, reps: st.reps }));
+    if (done.length) return done.map((st) => ({ weight: st.weight || 0, reps: st.reps }));
   }
   return null;
 }
 /* 漸進建議：所有上次組數都做到頂端 → 建議加最小增量；否則建議加次數（一次只建議一種改變） */
 export function progression(tpl, lastSets, type, rules) {
-  if (!lastSets || !lastSets.length) return { kind: 'start', text: '第一次：選一個能做到次數範圍下限、還留 1–2 下餘力的重量。' };
   const r = repRange(tpl.reps);
+  if (type === 'home') { // 居家全身：不記重量，只看次數
+    if (!lastSets || !lastSets.length) return { kind: 'start', text: `第一次：每組做到 ${r.min}–${r.max} 下之間，留 1–2 下餘力。` };
+    const lo = Math.min(...lastSets.map((s) => s.reps));
+    if (lastSets.every((s) => s.reps >= r.max)) return { kind: 'harder', text: `上次全部做到 ${r.max} 下：這次換難一點的做法（放慢、頂端停 1 秒、彈力帶握短），次數回到 ${r.min}。`, weight: 0, reps: r.min };
+    return { kind: 'reps', text: `每組比上次多 1 下（目標 ${Math.min(lo + 1, r.max)}）。`, weight: 0, reps: Math.min(lo + 1, r.max) };
+  }
+  if (!lastSets || !lastSets.length) return { kind: 'start', text: '第一次：選一個能做到次數範圍下限、還留 1–2 下餘力的重量。' };
   const allTop = lastSets.every((s) => s.reps >= r.max);
   const w = Math.max(...lastSets.map((s) => s.weight));
   if (allTop) {
@@ -51,7 +58,8 @@ export function buildExercise(tpl, sessions, type, rules) {
   const sug = progression(tpl, last, type, rules);
   const sets = Array.from({ length: Math.min(n, 10) }, (_, i) => {
     const prev = last ? last[Math.min(i, last.length - 1)] : null;
-    return { weight: prev ? prev.weight : 0, reps: prev ? prev.reps : 0, done: false };
+    /* 居家全身第一次沒有上次紀錄：預填次數範圍下限，直接按勾也不會記成 0 下（只有次數一欄，1 次點擊就要有合理的數字）。 */
+    return { weight: prev ? prev.weight : 0, reps: prev ? prev.reps : (type === 'home' ? repRange(tpl.reps).min : 0), done: false };
   });
   return { id: tpl.id, name: tpl.name, kind: tpl.kind, reps: tpl.reps, cue: tpl.cue, alt: tpl.alt || null, swappedFrom: tpl.swappedFrom || null, suggestion: sug.text, last: last || null, sets };
 }
@@ -60,7 +68,16 @@ export function buildDraft(label, gymData, sessions, rules, { id, date, startedA
   const exercises = t.exercises.map((tpl) => buildExercise(resolveGymTemplate(tpl, swaps, swapsData) || tpl, sessions, t.type, rules));
   return { id, date, label: t.label, type: t.type, startedAt, finishedAt: null, exercises };
 }
-export function restSeconds(kind, rules) { return kind === 'isolation' ? rules.rest.isolationSec : rules.rest.compoundSec; }
+export function restSeconds(kind, rules, type) {
+  if (type === 'home') return kind === 'isolation' ? (rules.rest.homeIsolationSec || rules.rest.isolationSec) : (rules.rest.homeCompoundSec || rules.rest.compoundSec);
+  return kind === 'isolation' ? rules.rest.isolationSec : rules.rest.compoundSec;
+}
+/* 完成的總次數（居家全身不記重量，用它取代訓練量）。 */
+export function repsOf(session) {
+  let n = 0;
+  for (const ex of session?.exercises || []) for (const s of ex.sets || []) if (s.done) n += (s.reps || 0);
+  return n;
+}
 export function volumeOf(session) {
   let v = 0;
   for (const ex of session.exercises || []) for (const s of ex.sets || []) if (s.done) v += (s.weight || 0) * (s.reps || 0);

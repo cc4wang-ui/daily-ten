@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gameDay, weekStartOf, levelFromXp, sessionResult, summarize, estimate1RM, pickCoachLine } from '../js/game/core.js';
 import { defaultV4, parseV4, ensureV4, logStretch, migrateLegacy } from '../js/state/v4.js';
-import { buildDraft, buildExercise, progression, templateFor, setCount } from '../js/game/gym.js';
+import { buildDraft, buildExercise, progression, templateFor, setCount, restSeconds, repsOf } from '../js/game/gym.js';
 import { gymAlternatives, stretchAlternatives, resolveGymTemplate, resolveStretchItem, applyStretchSwaps, validateSwaps, cleanSwapMap } from '../js/game/swap.js';
 import { pickTask, candidates } from '../js/game/explore.js';
 
@@ -371,4 +371,50 @@ test('上半身／腿日切換：使用者選的優先；完成後依上一次�
   const order = []; const ss = [];
   for (let i = 0; i < 5; i++) { const l = nextGymLabel(seq, ss, null); order.push(l); ss.push(done(l)); }
   assert.deepEqual(order, ['Upper A', 'Lower A', 'Upper B', 'Lower B', 'Upper A']);
+});
+
+/* ---------- 居家全身（2026-11-30）：沒有健身房時的替代課 ---------- */
+const HOME = gymData.homeLabel;
+function homeSession(id, date, reps = 10) {
+  const d = buildDraft(HOME, gymData, [], rules, { id, date, startedAt: `${date}T18:00:00+09:00` });
+  for (const ex of d.exercises) for (const s of ex.sets) { s.reps = reps; s.done = true; }
+  return { ...d, finishedAt: `${date}T18:40:00+09:00` };
+}
+test('居家全身：標籤兩處一致、模板是 home、7 個動作都有示範與 ≥3 個備用', () => {
+  assert.equal(rules.habits.gym.homeLabel, HOME);
+  const t = templateFor(HOME, gymData);
+  assert.equal(t.type, 'home'); assert.equal(t.exercises.length, 7);
+  const ids = new Set(videos.items.map((v) => v.id));
+  for (const e of t.exercises) { assert.ok(ids.has(e.id), `缺示範：${e.id}`); assert.ok(gymAlternatives(swaps, e.id).length >= 3, `備用不足：${e.id}`); }
+});
+test('居家全身：算健身房習慣（100 XP、本週 +1、Perfect Day），不影響上半身／腿日輪替', () => {
+  const v4 = defaultV4();
+  v4.gym.sessions.push(fullSession('g1', '2026-11-02', 'Upper A'));
+  v4.gym.sessions.push(homeSession('h1', '2026-11-03'));
+  v4.stretch.log.push({ date: '2026-11-03', variant: 'full', at: '2026-11-03T07:00:00+09:00', seconds: 900 });
+  let s = summarize(parseV4({ v4 }), { rules, achievements: ach, now: new Date('2026-11-04T08:00:00+09:00') });
+  assert.equal(s.week.gym.count, 2);
+  assert.equal(s.xp.by.gym, 200);
+  assert.ok(s.xp.events.some((e) => e.date === '2026-11-03' && e.kind === 'perfectDay'));
+  assert.equal(s.today.gym.nextLabel, 'Lower A'); // 居家課不算進輪替：上一次健身房課是 Upper A
+  assert.equal(s.prs.length, 0);
+  v4.gym.place = 'home';
+  s = summarize(parseV4({ v4 }), { rules, achievements: ach, now: new Date('2026-11-04T08:00:00+09:00') });
+  assert.equal(s.today.gym.nextLabel, HOME);
+  assert.equal(parseV4({ v4: { gym: { place: 'x' } } }).gym.place, null);
+  const off = structuredClone(rules); off.habits.gym.homeCounts = false;
+  s = summarize(parseV4({ v4 }), { rules: off, achievements: ach, now: new Date('2026-11-04T08:00:00+09:00') });
+  assert.equal(s.week.gym.count, 1); assert.equal(s.xp.by.gym, 200);
+});
+test('居家全身：建議只看次數（不提 kg）、休息秒數用居家值', () => {
+  const tpl = gymData.templates.home[0]; // 伏地挺身 8–15
+  assert.equal(progression(tpl, null, 'home', rules).kind, 'start');
+  const more = progression(tpl, [{ weight: 0, reps: 9 }, { weight: 0, reps: 8 }], 'home', rules);
+  assert.equal(more.kind, 'reps'); assert.equal(more.reps, 9); assert.ok(!/kg/.test(more.text));
+  const hard = progression(tpl, [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }], 'home', rules);
+  assert.equal(hard.kind, 'harder'); assert.ok(!/kg/.test(hard.text));
+  assert.equal(restSeconds('compound', rules, 'home'), rules.rest.homeCompoundSec);
+  assert.equal(restSeconds('compound', rules), rules.rest.compoundSec);
+  const d = buildDraft(HOME, gymData, [homeSession('h0', '2026-11-01', 9)], rules, { id: 'h2', date: '2026-11-04', startedAt: '2026-11-04T18:00:00+09:00' });
+  assert.equal(d.type, 'home'); assert.equal(d.exercises[0].sets[0].reps, 9); assert.equal(repsOf({ exercises: d.exercises.map((e) => ({ sets: e.sets.map((x) => ({ ...x, done: true })) })) }), 9 * 18);
 });

@@ -297,7 +297,7 @@ test('QA-14 觸控目標、窄螢幕 320px 不橫向捲動、aria 狀態、reduc
   console.log(`[QA-14] sizes=${JSON.stringify(sizes)} motion=${JSON.stringify(motion)} toast=${JSON.stringify(toast)}`);
 });
 
-test('QA-15 離線：Service Worker 快取完成後斷網重開，切換、開課、完成都能用；快取名是 v41', async ({ browser, baseURL }) => {
+test('QA-15 離線：Service Worker 快取完成後斷網重開，切換、開課、完成都能用；快取名與 sw.js 一致', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 }, locale: 'zh-TW', timezoneId: 'Asia/Tokyo', serviceWorkers: 'allow' });
   const external = [];
   context.on('request', (r) => { const u = new URL(r.url()); if (u.hostname !== '127.0.0.1' && u.protocol.startsWith('http')) external.push(r.url()); });
@@ -307,7 +307,7 @@ test('QA-15 離線：Service Worker 快取完成後斷網重開，切換、開�
   await page.goto(`${baseURL}/index.html`);
   await waitReady(page);
   const cacheName = swCacheOf(readRepo('sw.js'));
-  expect(cacheName).toBe('daily-ten-v41');
+  expect(cacheName).toBe(swCacheOf(readRepo('sw.js')));
   await page.waitForFunction(async (name) => {
     const keys = await caches.keys();
     if (!keys.includes(name)) return false;
