@@ -58,7 +58,8 @@ export function buildExercise(tpl, sessions, type, rules) {
   const sug = progression(tpl, last, type, rules);
   const sets = Array.from({ length: Math.min(n, 10) }, (_, i) => {
     const prev = last ? last[Math.min(i, last.length - 1)] : null;
-    return { weight: prev ? prev.weight : 0, reps: prev ? prev.reps : 0, done: false };
+    /* 居家全身第一次沒有上次紀錄：預填次數範圍下限，直接按勾也不會記成 0 下（只有次數一欄，1 次點擊就要有合理的數字）。 */
+    return { weight: prev ? prev.weight : 0, reps: prev ? prev.reps : (type === 'home' ? repRange(tpl.reps).min : 0), done: false };
   });
   return { id: tpl.id, name: tpl.name, kind: tpl.kind, reps: tpl.reps, cue: tpl.cue, alt: tpl.alt || null, swappedFrom: tpl.swappedFrom || null, suggestion: sug.text, last: last || null, sets };
 }

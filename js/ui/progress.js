@@ -12,7 +12,7 @@ export function renderProgress() {
   const tiles = `<div class="tiles">
     <div class="tile"><p class="k">總 XP · Lv ${sum.level.lv}</p><p class="v num">${num(sum.xp.total)}</p></div>
     <div class="tile"><p class="k">連續天數 · 最長 ${sum.streak.best}</p><p class="v num">${sum.streak.current}<small> 天</small></p></div>
-    <div class="tile gym"><p class="k">健身房</p><p class="v num">${sum.counts.gym}<small> 次 · ${num(sum.counts.volume)} kg</small></p></div>
+    <div class="tile gym"><p class="k">健身房</p><p class="v num">${sum.counts.gym}<small> 次${sum.counts.volume > 0 ? ` · ${num(sum.counts.volume)} kg` : ''}</small></p></div>
     <div class="tile stretch"><p class="k">伸展</p><p class="v num">${sum.counts.stretch}<small> 天</small></p></div>
     <div class="tile explore"><p class="k">探索</p><p class="v num">${sum.counts.explore}<small> 件 · ${sum.counts.categories} 類</small></p></div>
     <div class="tile"><p class="k">Perfect Day · Week</p><p class="v num">${sum.perfectDays.length}<small> · ${sum.perfectWeeks.length}</small></p></div>
