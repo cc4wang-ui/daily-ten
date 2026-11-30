@@ -454,3 +454,53 @@ base('QA-H16 離線：SW 快取後斷網重開 → 切到居家 → 開課 → �
   assertWatchClean(w);
   await context.close();
 });
+
+/* ---------- 第 2 輪複驗（D2 修法的副作用） ---------- */
+test('QA-H17 D2 修法不影響健身房課：第一次開 Upper A，重量與次數欄都是空的（沒有預填）', async ({ page }) => {
+  await openApp(page, { now: NOW });
+  await gotoTab(page, 's-gym');
+  await page.click('#gym-start');
+  await expect(page.locator('#session h2')).toHaveText('Upper A');
+  const vals = await page.locator('#session input').evaluateAll((els) => els.map((e) => e.value));
+  expect(vals.length).toBeGreaterThan(0);
+  expect(vals.every((v) => v === '')).toBe(true);
+  expect((await liveV4(page)).gym.draft.exercises.every((e) => e.sets.every((s) => s.reps === 0 && s.weight === 0))).toBe(true);
+});
+test('QA-H18 D2 修法：居家第一次每組預填次數範圍下限；進行中換動作後預填備用動作的下限；只勾不填完成後總次數＝各組下限合計、下次有「上次」', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await openApp(page, { now: NOW });
+  await toHome(page);
+  await page.click('#gym-start');
+  const min = (r) => Number(String(r).match(/^(\d+)/)[1]);
+  const expected = GYM.templates.home.flatMap((e) => Array.from({ length: e.sets }, () => String(min(e.reps))));
+  expect(await page.locator('#session input[data-k=reps]').evaluateAll((els) => els.map((e) => e.value))).toEqual(expected);
+  // 換第 1 個動作成彈力帶伏地挺身（6–12）→ 預填 6
+  await page.locator('#session .ex').nth(0).locator('[data-swap]').click();
+  await page.locator('#session .swap-opt[data-alt]').nth(1).click();
+  const alt = SWAPS.gym['push-up'][1];
+  expect(await page.locator('#session .ex').nth(0).locator('input[data-k=reps]').evaluateAll((els) => els.map((e) => e.value))).toEqual(Array.from({ length: alt.sets }, () => String(min(alt.reps))));
+  await hideToast(page);
+  await tickSets(page, 18, null);
+  await page.click('#ss-finish');
+  const total = GYM.templates.home.slice(1).reduce((a, e) => a + e.sets * min(e.reps), 0) + alt.sets * min(alt.reps);
+  await expect(page.locator('#sheet .tile').first()).toContainText(String(total));
+  await expect(page.locator('#sheet .big')).toContainText('+100 XP');
+  await page.click('#gs-ok');
+  // 復原 → 草稿的數字還在 → 再完成
+  await page.click('#toast-action');
+  await page.click('#gym-resume');
+  await expect(page.locator('#session tr.done')).toHaveCount(18);
+  await expectNoKg(page, '#session');
+  await page.click('#ss-finish');
+  await page.click('#gs-ok');
+  const v4 = await liveV4(page);
+  expect(v4.gym.sessions).toHaveLength(1);
+  expect(v4.gym.sessions[0].exercises.every((e) => e.sets.every((s) => s.reps > 0 && s.weight === 0))).toBe(true);
+});
+test('QA-H19 D1 修法：有健身房課紀錄（訓練量 > 0）時進度頁照舊顯示 kg；居家＋健身房混合時顯示健身房的 kg', async ({ page }) => {
+  await openApp(page, { now: NOW, seed: seedState(stateWith({ sessions: [gymSession('Upper A', '2026-11-02'), gymSession(HOME, '2026-11-03')] })) });
+  await gotoTab(page, 's-progress');
+  const tile = await page.locator('#s-progress .tile.gym').innerText();
+  const vol = GYM.templates.upper.length * 40 * 8;
+  expect(tile.replace(/\s+/g, ' ')).toContain(`2 次 · ${vol.toLocaleString('zh-Hant-TW')} kg`);
+});
