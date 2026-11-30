@@ -52,7 +52,7 @@ export function validateSwaps(swaps, gym, stretch) {
   const repOk = (r) => typeof r === 'string' && /^(\d{1,3})\s*[–-]\s*(\d{1,3})$/.test(r.trim());
   const setsOk = (s) => Number.isInteger(s) || (typeof s === 'string' && /^(\d{1,2})\s*[–-]\s*(\d{1,2})$/.test(s.trim()));
   const originalIds = new Set();
-  const gymExs = [...(gym?.templates?.upper || []), ...(gym?.templates?.lower || [])];
+  const gymExs = [...(gym?.templates?.upper || []), ...(gym?.templates?.lower || []), ...(gym?.templates?.home || [])];
   for (const e of gymExs) originalIds.add(e.id);
   const stretchItems = Array.isArray(stretch?.items) ? stretch.items : [];
   for (const it of stretchItems) originalIds.add(it.id);

@@ -675,6 +675,244 @@
       "thumbnailStatus": 200,
       "alternates": [],
       "reason": "下犬＋兒童式沒有合一的 Short：主片是兒童式（down-dog-child），這支是下犬式備選，由 orchestrator 於 /shorts/ 實測 200 後加入。"
+    },
+    {
+      "id": "push-up",
+      "zh": "伏地挺身",
+      "youtubeId": "pKZ-lkKKMws",
+      "title": "The Only Push Up Guide You Will Ever Need",
+      "channel": null,
+      "views": 27050959,
+      "viewsText": "27,050,959 views",
+      "lengthText": null,
+      "queries": [
+        "push up proper form",
+        "push up form shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "LBcQJFyDrr0",
+          "title": "📌PUSH-UPS VARIATIONS to target different muscle groups",
+          "views": 29953681
+        },
+        {
+          "youtubeId": "7FvYSwf40bc",
+          "title": "The SECRET To Push-Ups!😳",
+          "views": 21505518
+        },
+        {
+          "youtubeId": "4Bc1tPaYkOo",
+          "title": "FIX THESE Pushup Mistakes!",
+          "views": 16980398
+        }
+      ]
+    },
+    {
+      "id": "band-seated-row",
+      "zh": "彈力帶坐姿划船",
+      "youtubeId": "yzCxAbfKImQ",
+      "title": "#shorts Seated Resistance Band Row.",
+      "channel": null,
+      "views": 407539,
+      "viewsText": "407,539 views",
+      "lengthText": null,
+      "queries": [
+        "resistance band seated row",
+        "seated band row form shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "oIIRajGaSfo",
+          "title": "Banded seated Row",
+          "views": 279500
+        },
+        {
+          "youtubeId": "bBpK36TAQww",
+          "title": "Resistance Band Seated Row",
+          "views": 253094
+        },
+        {
+          "youtubeId": "6gBMcK6Hjkg",
+          "title": "Seated Band Row",
+          "views": 28579
+        }
+      ]
+    },
+    {
+      "id": "home-split-squat",
+      "zh": "保加利亞分腿蹲",
+      "youtubeId": "hlHJKu0XX4c",
+      "title": "Bulgarian split squat TIPS 🍑 #gluteday #glutesworkout #gluteday #bulgariansplitsquats #legday",
+      "channel": null,
+      "views": 10818869,
+      "viewsText": "10,818,869 views",
+      "lengthText": null,
+      "queries": [
+        "bulgarian split squat form",
+        "bulgarian split squat shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "qHDB5HkOrrs",
+          "title": "📌BULGARIAN SPLIT SQUAT (QUAD VS. GLUTE)",
+          "views": 7423647
+        },
+        {
+          "youtubeId": "uBSoEWZu07k",
+          "title": "Bulgarian Split Squat – Key Tips for Glute-Focused",
+          "views": 7415333
+        },
+        {
+          "youtubeId": "uODWo4YqbT8",
+          "title": "How to Bulgarian Split Squat | 3 Simple Steps",
+          "views": 7073210
+        }
+      ]
+    },
+    {
+      "id": "band-rdl",
+      "zh": "彈力帶羅馬尼亞硬舉",
+      "youtubeId": "jaRAR9l1e2o",
+      "title": "Banded Romanian Deadlift Demo",
+      "channel": null,
+      "views": 229340,
+      "viewsText": "229,340 views",
+      "lengthText": null,
+      "queries": [
+        "resistance band romanian deadlift",
+        "band RDL form shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "CBOhr6H7BEY",
+          "title": "RDL Tips",
+          "views": 6691509
+        },
+        {
+          "youtubeId": "zTSKROuBMNY",
+          "title": "Resistance Band Deadlift",
+          "views": 263726
+        },
+        {
+          "youtubeId": "HNR3lCAvdyM",
+          "title": "Deadlift with resistance band",
+          "views": 75547
+        }
+      ]
+    },
+    {
+      "id": "band-overhead-press",
+      "zh": "彈力帶肩上推",
+      "youtubeId": "1-VfJqjYquQ",
+      "title": "Resistance Band Overhead Press",
+      "channel": null,
+      "views": 222449,
+      "viewsText": "222,449 views",
+      "lengthText": null,
+      "queries": [
+        "resistance band overhead press",
+        "band shoulder press form shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "zoN5EH50Dro",
+          "title": "Perfect Overhead Press Form (DO THIS!)",
+          "views": 12558952
+        },
+        {
+          "youtubeId": "DCw8_gkPnuo",
+          "title": "4 Simple Home Resistance Band Workouts to Open Shoulders, Correct Posture, and Sculpt Your Back and",
+          "views": 1459290
+        },
+        {
+          "youtubeId": "1sJNPsjqom8",
+          "title": "How To Perform Proper Shoulder Press With Resistance Bands",
+          "views": 79943
+        }
+      ]
+    },
+    {
+      "id": "band-pull-apart",
+      "zh": "彈力帶開肩",
+      "youtubeId": "SuvO4TBwSu4",
+      "title": "Band Pull-apart",
+      "channel": null,
+      "views": 1000413,
+      "viewsText": "1,000,413 views",
+      "lengthText": null,
+      "queries": [
+        "band pull apart form",
+        "band pull apart shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "NF6Mj98y1as",
+          "title": "4 Resistance Band Exercises to Fix Rounded Shoulders, Slim Your Back, and Get Rid of Arm Flab at Hom",
+          "views": 3985492
+        },
+        {
+          "youtubeId": "ZBqYbPknns8",
+          "title": "Scapular Retraction (Pull apart)_Theraband",
+          "views": 239553
+        },
+        {
+          "youtubeId": "Jcn93rBhUps",
+          "title": "Pull-Apart | Resistance Bands",
+          "views": 195329
+        }
+      ]
+    },
+    {
+      "id": "dead-bug",
+      "zh": "死蟲式",
+      "youtubeId": "DqLL45uk2Tk",
+      "title": "Deadbugs",
+      "channel": null,
+      "views": 4393824,
+      "viewsText": "4,393,824 views",
+      "lengthText": null,
+      "queries": [
+        "dead bug exercise form",
+        "dead bug core shorts"
+      ],
+      "checkedAt": "2026-11-30T11:08:11+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "-8xqJ2xXs2A",
+          "title": "Common Deadbug Mistake! #coreworkout #absexercise",
+          "views": 3984229
+        },
+        {
+          "youtubeId": "fzVzaIWOZUQ",
+          "title": "How to do deadbugs properly (Fix that pelvic tilt)",
+          "views": 1389004
+        },
+        {
+          "youtubeId": "5c-vucY3beU",
+          "title": "Master the Dead Bug: Your Ultimate Core Workout!",
+          "views": 1118579
+        }
+      ]
     }
   ]
 }

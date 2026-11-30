@@ -76,12 +76,12 @@ const gymTypeOf = (seq, label) => { const i = seq.indexOf(label); return i >= 0 
 export function gymLabelFor(seq, sessions, type) {
   const labels = seq.filter((_, i) => (i % 2 === 1) === (type === 'lower'));
   if (!labels.length) return seq[0];
-  const n = sessions.filter((s) => s && s.result === 'complete' && gymTypeOf(seq, s.label) === type).length;
+  const n = sessions.filter((s) => s && s.result === 'complete' && seq.includes(s.label) && gymTypeOf(seq, s.label) === type).length;
   return labels[n % labels.length];
 }
 export function nextGymLabel(seq, sessions, pick) {
   if (typeof pick === 'string' && seq.includes(pick)) return pick;
-  const done = sessions.filter((s) => s && s.result === 'complete');
+  const done = sessions.filter((s) => s && s.result === 'complete' && seq.includes(s.label)); // 居家全身不在 seq 裡，不影響上半身／腿日輪替
   const last = done[done.length - 1];
   const type = last && gymTypeOf(seq, last.label) === 'upper' ? 'lower' : 'upper';
   return gymLabelFor(seq, sessions, type);
@@ -92,6 +92,8 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
   const todayN = dayNumber(today);
   const H = rules.habits, B = rules.bonus;
   const gymXp = H.gym.xp, stXp = H.stretch.xp, exXp = H.explore.xp;
+  /* 居家全身（2026-11-30）：沒有健身房時的替代課，存在同一個 gym.sessions、標籤是 homeLabel。homeCounts＝false 時只拿 XP，不計每週次數與 Perfect Day。 */
+  const homeLabel = typeof H.gym.homeLabel === 'string' ? H.gym.homeLabel : null, homeCounts = H.gym.homeCounts !== false;
 
   /* 1. 每日紀錄 */
   const days = new Map(); // date → {gym:[sessions], stretch:variant, explore:[entries]}
@@ -164,8 +166,10 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
       let gymDone = false;
       for (const s of d.gym) {
         const xp = s.result === 'complete' ? num(gymXp.complete) : num(gymXp.partial);
-        push(date, 'gym', 'gym', xp, s.result === 'complete' ? `健身房 ${s.label}` : `健身房 ${s.label}（部分）`);
-        if (s.result === 'complete') gymDone = true;
+        const isHome = s.label === homeLabel;
+        const name = isHome ? s.label : `健身房 ${s.label}`;
+        push(date, 'gym', 'gym', xp, s.result === 'complete' ? name : `${name}（部分）`);
+        if (s.result === 'complete' && (!isHome || homeCounts)) gymDone = true;
         const k = prBySession.get(s.id) || 0;
         if (k) push(date, 'pr', 'gym', k * num(B.pr), `PR ×${k}`);
       }
@@ -208,7 +212,7 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
   const tw = weeks.get(thisWeekStart) || { start: thisWeekStart, gymDays: new Set(), gymCount: 0, stretchDays: new Set(), exploreCount: 0, goalHit: {}, perfect: null, days: {} };
   const completedGym = sessions.filter((s) => s.result === 'complete').length;
   const seq = Array.isArray(v4.gym?.sequence) && v4.gym.sequence.length ? v4.gym.sequence : ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
-  const nextLabel = nextGymLabel(seq, sessions, v4.gym?.pick);
+  const nextLabel = v4.gym?.place === 'home' && homeLabel ? homeLabel : nextGymLabel(seq, sessions, v4.gym?.pick);
   const gymToday = td.gym.find((s) => s.result === 'complete') || td.gym[0] || null;
   const dots = weekDays(thisWeekStart).map((date) => {
     const dd = days.get(date);

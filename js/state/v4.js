@@ -6,7 +6,8 @@
      gym: { sessions: [ { id, date, label, startedAt, finishedAt, exercises: [ { id, name, kind, sets: [ { weight, reps, done } ] } ] } ],
             draft: null | 進行中的課（同 session 形狀，finishedAt null）,
             swaps: { 原動作 id: 備用 id }（換動作，2026-11-08；刪掉一項＝換回原動作）,
-            pick: 選填｜使用者指定的下一課標籤（上半身／腿日切換，2026-11-23；沒選就沒有這個欄位，完成一次課後刪掉） },
+            pick: 選填｜使用者指定的下一課標籤（上半身／腿日切換，2026-11-23；沒選就沒有這個欄位，完成一次課後刪掉）,
+            place: 選填｜'home'＝現在練居家全身（自重＋彈力帶，2026-11-30；沒有這個欄位＝健身房。切回健身房就刪掉） },
      stretch: { log: [ { date, variant: 'full'|'short', at: ISO, seconds } ],
                 swaps: { 原項目 id: 備用 id }（換動作，2026-11-08；備用沿用原項目的秒數） },
      explore: { current: null | { taskId, weekStart, pickedAt }, log: [ { date, taskId, title, category, interest: 1–5|null, note, at } ], skipped: [taskId] },
@@ -142,7 +143,7 @@ export function parseV4(state) {
   const seen = isObj(raw.seen) ? raw.seen : d.seen;
   return {
     settings: { identity: str(settings.identity, 80) || d.settings.identity, gymDays, sound: settings.sound !== false },
-    gym: { sessions, draft: isObj(raw.gym?.draft) ? cleanSession(raw.gym.draft) : null, sequence: GYM_SEQUENCE, pick: GYM_SEQUENCE.includes(raw.gym?.pick) ? raw.gym.pick : null },
+    gym: { sessions, draft: isObj(raw.gym?.draft) ? cleanSession(raw.gym.draft) : null, sequence: GYM_SEQUENCE, pick: GYM_SEQUENCE.includes(raw.gym?.pick) ? raw.gym.pick : null, place: raw.gym?.place === 'home' ? 'home' : null },
     stretch: { log: stretchLog },
     explore: { current, log: exploreLog, skipped: Array.isArray(raw.explore?.skipped) ? raw.explore.skipped.filter((x) => typeof x === 'string') : [] },
     pauses,

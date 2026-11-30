@@ -1,10 +1,12 @@
+/* 居家全身（2026-11-30）：沒有健身房時的替代課（自重＋彈力帶）。最上面「健身房｜居家」切換寫 v4.gym.place；
+   畫面、開課、休息、換動作、完成總結都共用健身房這一套，只差不填重量（組數表沒有 kg 欄，訓練量改顯示總次數）。 */
 /* Daily Ten — 健身房：下一次課（Upper/Lower 輪替）、開始訓練（Hevy 風格組數表：上次／kg／次／勾選）、休息計時、完成總結、週計畫（自選 4 天）、紀錄。
    進行中的課存在 v4.gym.draft（每次變更都存），重新開 App 可以繼續。完成後 addGymSession → XP 由引擎推導。 */
 import { $, esc } from './dom.js';
 import { icon } from './icons.js';
 import { goTo } from './nav.js';
 import { summary, rules, gymData, videosData, swapsData, v4, commit, now } from './model.js';
-import { buildDraft, buildExercise, restSeconds, fmtDuration, templateFor } from '../game/gym.js';
+import { buildDraft, buildExercise, restSeconds, fmtDuration, templateFor, repsOf } from '../game/gym.js';
 import { gymAlternatives, resolveGymTemplate } from '../game/swap.js';
 import { sessionResult, gameDay, gymLabelFor } from '../game/core.js';
 import { addGymSession, removeGymSession, newId } from '../state/v4.js';
@@ -37,27 +39,34 @@ export function renderGym() {
   const sum = summary(), R = rules(), G = gymData(), t = sum.today.gym, w = sum.week.gym;
   const draft = v4().gym.draft;
   const tpl = templateFor(t.nextLabel, G);
+  const isHome = tpl.type === 'home';
+  const homeSession = (s) => !!s && s.label === G.homeLabel;
+  const amount = (s) => (homeSession(s) ? `${num(repsOf(s))} 下` : `${num(s.volume)} kg`);
+  $('gym-title').textContent = (draft ? homeSession(draft) : isHome) ? '居家訓練' : '健身房';
   const top = draft
     ? `<section class="card" style="border-top:4px solid var(--gym)"><div class="card-head"><h3 class="card-title">進行中：${esc(draft.label)}</h3><span class="tag gym">未完成</span></div><p class="small">${esc(draft.date)} 開始的課還沒結束。</p><button type="button" class="btn btn-primary gym" id="gym-resume">${icon('play', { size: 20 })}繼續訓練</button><div class="btn-row"><button type="button" class="btn btn-ghost" id="gym-discard">放棄這次</button></div></section>`
     : t.done
-      ? `<section class="card" style="background:var(--gym-soft)"><div class="card-head"><h3 class="card-title" style="color:var(--gym-ink)">今天完成了：${esc(t.session.label)}</h3><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div><p class="small" style="margin:0">${num(t.session.volume)} kg · ${t.session.done} 組 · 本週 ${w.count}/${w.target}</p></section>`
-      : `<section class="card"><div class="card-head"><div><h3 class="card-title">下一次：${esc(tpl.label)}</h3><p class="card-sub">${tpl.type === 'upper' ? '上半身' : '腿日'} · ${tpl.exercises.length} 個動作 · 本週 ${w.count}/${w.target}</p></div><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div>
+      ? `<section class="card" style="background:var(--gym-soft)"><div class="card-head"><h3 class="card-title" style="color:var(--gym-ink)">今天完成了：${esc(t.session.label)}</h3><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div><p class="small" style="margin:0">${amount(t.session)} · ${t.session.done} 組 · 本週 ${w.count}/${w.target}</p></section>`
+      : `<section class="card"><div class="card-head"><div><h3 class="card-title">下一次：${esc(tpl.label)}</h3><p class="card-sub">${isHome ? '自重＋彈力帶' : tpl.type === 'upper' ? '上半身' : '腿日'} · ${tpl.exercises.length} 個動作 · 本週 ${w.count}/${w.target}</p></div><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div>
         <button type="button" class="btn btn-primary gym" id="gym-start">${icon('play', { size: 20 })}開始訓練</button></section>`;
   /* 上半身／腿日切換（2026-11-23 修）：沒有進行中的課時都看得到；選了就寫 gym.pick，完成一次課後清掉。 */
-  const typeSwitch = draft ? '' : `<div class="days gym-type" role="group" aria-label="下一次練哪裡" style="margin:0 0 12px">${[['upper', '上半身'], ['lower', '腿日']].map(([ty, name]) => `<button type="button" data-gym-type="${ty}" aria-pressed="${tpl.type === ty}">${name}</button>`).join('')}</div>`;
+  /* 健身房｜居家切換（2026-11-30）：在台灣沒有健身房時切到居家全身；選了一直留著，回健身房再按一次。 */
+  const placeSwitch = draft ? '' : `<div class="days gym-place" role="group" aria-label="在哪裡練" style="margin:0 0 12px">${[['gym', '健身房'], ['home', '居家（自重＋彈力帶）']].map(([p, name]) => `<button type="button" data-gym-place="${p}" aria-pressed="${isHome === (p === 'home')}">${name}</button>`).join('')}</div>`;
+  const typeSwitch = draft || isHome ? '' : `<div class="days gym-type" role="group" aria-label="下一次練哪裡" style="margin:0 0 12px">${[['upper', '上半身'], ['lower', '腿日']].map(([ty, name]) => `<button type="button" data-gym-type="${ty}" aria-pressed="${tpl.type === ty}">${name}</button>`).join('')}</div>`;
   const swapsMap = v4().gym.swaps || {};
   const list = `<h3 class="section-title">${esc(tpl.label)} 課表</h3><section class="card"><div class="list">${tpl.exercises.map((e, i) => {
     const eff = resolveGymTemplate(e, swapsMap, swapsData());
     const v = videoFor(videosData(), eff.id);
     const panel = listSwapOpen === e.id ? swapPanelHtml(e.id, eff.id, e.name) : '';
     return `<div class="row">${thumbHtml(v, { label: `看 ${eff.name} 示範` })}<div class="body"><p class="t">${i + 1}. ${esc(eff.name)}${eff.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="s">${esc(String(eff.sets))} 組 × ${esc(eff.reps)} 下 · ${eff.kind === 'compound' ? '複合' : '孤立'}</p>${v ? `<p class="s" style="margin-top:6px">${linkHtml(v)}${eff.alt && videoFor(videosData(), eff.alt) ? ` ${linkHtml(videoFor(videosData(), eff.alt), '腿推示範')}` : ''}</p>` : ''}</div><button type="button" class="btn btn-sm swap-btn" data-list-swap="${esc(e.id)}" aria-label="換 ${esc(eff.name)}">換</button></div>${panel}`;
-  }).join('')}</div><p class="small" style="margin:12px 0 0">${esc(G.general)}</p></section>`;
+  }).join('')}</div><p class="small" style="margin:12px 0 0">${esc(isHome ? G.homeGeneral : G.general)}</p></section>`;
   const days = v4().settings.gymDays || [];
   const swapCount = Object.keys(v4().gym.swaps || {}).length + Object.keys(v4().stretch.swaps || {}).length;
   const resetAll = swapCount > 0 ? `<p style="text-align:center;margin:12px 0 0"><button type="button" class="btn btn-secondary" id="gym-reset-swaps">全部換回原動作（${swapCount} 項已換）</button></p>` : '';
-  const plan = `<h3 class="section-title">我的健身房日（選 ${R.habits.gym.weeklyTarget} 天）</h3><section class="card"><div class="days" role="group" aria-label="健身房日">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-d="${d}" aria-pressed="${days.includes(d)}">${WD[d]}</button>`).join('')}</div><p class="small" style="margin:10px 0 0">只是提醒自己排哪幾天；哪天去都算。上半身、腿日預設輪流，想換就按最上面的切換。</p></section>`;
-  const hist = sum.sessions.length ? `<h3 class="section-title">紀錄</h3><section class="card"><div class="list">${[...sum.sessions].reverse().slice(0, 12).map((s) => `<div class="row"><div class="body"><p class="t">${esc(s.label)}${s.result === 'partial' ? ' <span class="tag">部分</span>' : ''}</p><p class="s">${esc(s.date)} · ${s.done} 組 · ${num(s.volume)} kg${s.startedAt && s.finishedAt ? ` · ${fmtDuration(s.startedAt, s.finishedAt)}` : ''}</p></div><div class="r" style="color:var(--gym-ink)">+${s.result === 'complete' ? R.habits.gym.xp.complete : R.habits.gym.xp.partial}</div></div>`).join('')}</div></section>` : '';
-  $('gym-body').innerHTML = typeSwitch + top + list + resetAll + plan + hist;
+  const plan = `<h3 class="section-title">我的健身房日（選 ${R.habits.gym.weeklyTarget} 天）</h3><section class="card"><div class="days" role="group" aria-label="健身房日">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-d="${d}" aria-pressed="${days.includes(d)}">${WD[d]}</button>`).join('')}</div><p class="small" style="margin:10px 0 0">只是提醒自己排哪幾天；哪天練都算，居家全身也算 1 次。上半身、腿日預設輪流，想換就按最上面的切換。</p></section>`;
+  const hist = sum.sessions.length ? `<h3 class="section-title">紀錄</h3><section class="card"><div class="list">${[...sum.sessions].reverse().slice(0, 12).map((s) => `<div class="row"><div class="body"><p class="t">${esc(s.label)}${s.result === 'partial' ? ' <span class="tag">部分</span>' : ''}</p><p class="s">${esc(s.date)} · ${s.done} 組 · ${amount(s)}${s.startedAt && s.finishedAt ? ` · ${fmtDuration(s.startedAt, s.finishedAt)}` : ''}</p></div><div class="r" style="color:var(--gym-ink)">+${s.result === 'complete' ? R.habits.gym.xp.complete : R.habits.gym.xp.partial}</div></div>`).join('')}</div></section>` : '';
+  $('gym-body').innerHTML = placeSwitch + typeSwitch + top + list + resetAll + plan + hist;
+  $('gym-body').querySelectorAll('[data-gym-place]').forEach((b) => { b.onclick = () => pickPlace(b.dataset.gymPlace, isHome ? 'home' : 'gym'); });
   $('gym-body').querySelectorAll('[data-gym-type]').forEach((b) => { b.onclick = () => pickType(b.dataset.gymType, tpl.type); });
   if ($('gym-start')) $('gym-start').onclick = () => start(tpl.label);
   if ($('gym-resume')) $('gym-resume').onclick = () => openSession();
@@ -67,6 +76,15 @@ export function renderGym() {
   if (lp && listSwapOpen) wireSwapPanel(lp, (altId) => swapTemplate(listSwapOpen, altId));
   $('gym-body').querySelectorAll('.days button[data-d]').forEach((b) => { b.onclick = async () => { const d = Number(b.dataset.d); const set = new Set(v4().settings.gymDays || []); if (set.has(d)) set.delete(d); else set.add(d); v4().settings.gymDays = [...set].sort(); await commit(); renderGym(); }; });
   if ($('gym-reset-swaps')) $('gym-reset-swaps').onclick = () => resetAllSwaps();
+}
+
+/* 切換在哪裡練：居家＝寫 gym.place；健身房＝刪掉這個欄位。進行中的課不能換。 */
+async function pickPlace(place, current) {
+  if (place === current || v4().gym.draft) return;
+  if (place === 'home') v4().gym.place = 'home'; else delete v4().gym.place;
+  listSwapOpen = null;
+  await commit();
+  renderGym();
 }
 
 /* 切換下一次練上半身或腿日：A／B 依該類型已完成幾次輪流。換動作清單一併收起。 */
@@ -127,7 +145,7 @@ async function swapExercise(ei, altId) {
   const swaps = v4().gym.swaps || (v4().gym.swaps = {});
   if (altId === null) delete swaps[origId]; else swaps[origId] = altId;
   const resolved = resolveGymTemplate(tpl, swaps, swapsData());
-  d.exercises[ei] = buildExercise(resolved, summary().sessions, d.type, rules());
+  d.exercises[ei] = buildExercise(resolved, summary().sessions, templateFor(d.label, gymData()).type, rules());
   swapOpen = null;
   await commit();
   paintSession();
@@ -149,6 +167,8 @@ function closeSession() { swapOpen = null; clearInterval(clockTimer); suspendRes
 
 function paintSession() {
   const d = draft();
+  const home = templateFor(d.label, gymData()).type === 'home'; // 居家全身：不填重量，沒有 kg 欄
+  const prevText = (p) => (home ? `${p.reps} 下` : `${p.weight}×${p.reps}`);
   const exHtml = d.exercises.map((ex, ei) => {
     const v = videoFor(videosData(), ex.id);
     const origId = ex.swappedFrom || ex.id;
@@ -156,9 +176,9 @@ function paintSession() {
     const panel = swapOpen === ei ? swapPanelHtml(origId, ex.id, tplEx ? tplEx.name : ex.name) : '';
     return `<section class="card ex" data-ei="${ei}"><div class="ex-head">${thumbHtml(v, { label: `看 ${ex.name} 示範` })}<div style="flex:1;min-width:0"><p class="name">${esc(ex.name)}${ex.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="sub">${esc(ex.reps)} 下${ex.cue ? ` · ${esc(ex.cue)}` : ''}</p></div><button type="button" class="btn btn-sm swap-btn" data-swap="${ei}" aria-label="換 ${esc(ex.name)}">換動作</button></div>
       ${ex.suggestion ? `<p class="sugg">${esc(ex.suggestion)}</p>` : ''}${panel}
-      <table class="sets"><thead><tr><th>組</th><th>上次</th><th>kg</th><th>次</th><th><span class="sr-only">完成</span>✓</th></tr></thead><tbody>
-      ${ex.sets.map((s, si) => `<tr class="${s.done ? 'done' : ''}" data-si="${si}"><td class="num">${si + 1}</td><td class="prev num">${ex.last && ex.last[si] ? `${ex.last[si].weight}×${ex.last[si].reps}` : (ex.last && ex.last.length ? `${ex.last[ex.last.length - 1].weight}×${ex.last[ex.last.length - 1].reps}` : '—')}</td>
-        <td><input type="number" inputmode="decimal" step="0.5" min="0" max="1000" value="${s.weight || ''}" placeholder="0" data-k="weight" aria-label="第 ${si + 1} 組重量"></td>
+      <table class="sets"><thead><tr><th>組</th><th>上次</th>${home ? '' : '<th>kg</th>'}<th>次</th><th><span class="sr-only">完成</span>✓</th></tr></thead><tbody>
+      ${ex.sets.map((s, si) => `<tr class="${s.done ? 'done' : ''}" data-si="${si}"><td class="num">${si + 1}</td><td class="prev num">${ex.last && ex.last[si] ? prevText(ex.last[si]) : (ex.last && ex.last.length ? prevText(ex.last[ex.last.length - 1]) : '—')}</td>
+        ${home ? '' : `<td><input type="number" inputmode="decimal" step="0.5" min="0" max="1000" value="${s.weight || ''}" placeholder="0" data-k="weight" aria-label="第 ${si + 1} 組重量"></td>`}
         <td><input type="number" inputmode="numeric" step="1" min="0" max="999" value="${s.reps || ''}" placeholder="0" data-k="reps" aria-label="第 ${si + 1} 組次數"></td>
         <td><button type="button" class="ok" aria-pressed="${s.done}" aria-label="第 ${si + 1} 組完成">${icon('check', { size: 20 })}</button></td></tr>`).join('')}
       </tbody></table><button type="button" class="btn btn-sm add-set" data-add="${ei}">${icon('plus', { size: 16 })}加一組</button></section>`;
@@ -166,7 +186,7 @@ function paintSession() {
   $('session').innerHTML = `<div class="inner${swapOpen !== null ? ' swap-open' : ''}"><div class="bar"><button type="button" class="icon-btn" id="ss-exit" aria-label="先離開（會保留進度）">${icon('back')}</button><h2>${esc(d.label)}</h2><span class="timer num" id="ss-clock">${elapsed()}</span></div>
     ${exHtml}
     <button type="button" class="btn btn-primary gym" id="ss-finish">${icon('check', { size: 20 })}完成訓練</button>
-    <p class="small" style="text-align:center;margin-top:12px">${esc(rules().progression.rule)}</p></div>`;
+    <p class="small" style="text-align:center;margin-top:12px">${esc(home ? rules().progression.homeRule : rules().progression.rule)}</p></div>`;
   $('ss-exit').onclick = () => { closeSession(); goTo('s-gym'); };
   $('ss-finish').onclick = finish;
   if (swapOpen !== null) { const p = $('session').querySelector('.swap-panel'); if (p) p.scrollIntoView({ block: 'nearest' }); }
@@ -185,7 +205,7 @@ function paintSession() {
         tr.classList.toggle('done', s.done);
         tr.querySelector('.ok').setAttribute('aria-pressed', String(s.done));
         await commit();
-        if (s.done) await startRest(restSeconds(d.exercises[ei].kind, rules()));
+        if (s.done) await startRest(restSeconds(d.exercises[ei].kind, rules(), home ? 'home' : null));
       };
     });
     card.querySelector('[data-add]').onclick = async () => { const sets = d.exercises[ei].sets; if (sets.length >= 10) return; const last = sets[sets.length - 1]; sets.push({ weight: last ? last.weight : 0, reps: last ? last.reps : 0, done: false }); await commit(); paintSession(); };
@@ -290,7 +310,8 @@ async function finish() {
   delete session.type;
   delete session.rest; // 休息是進行中的草稿狀態，完成的課不帶它
   addGymSession(v4(), session);
-  if (r.result === 'complete') delete v4().gym.pick; // 手動選的課完整練完才清掉；只做一部分就保留，下一次還是這一課
+  const home = session.label === gymData().homeLabel;
+  if (r.result === 'complete' && !home) delete v4().gym.pick; // 手動選的課完整練完才清掉；只做一部分就保留，下一次還是這一課
   await commit();
   const after = summary();
   const newPrs = after.prs.filter((p) => p.sessionId === session.id);
@@ -299,7 +320,7 @@ async function finish() {
   closeSession();
   const sh = $('sheet');
   sh.innerHTML = `<div class="panel summary" role="dialog" aria-modal="true" aria-labelledby="gs-t"><div class="grab"></div><h3 class="card-title" id="gs-t">${esc(session.label)} 完成</h3><div class="big num" style="color:var(--gym-ink)">+${xp} XP</div>${bonusLines.length ? `<p class="small" style="margin:-6px 0 10px">含 ${esc(bonusLines.join('、'))}</p>` : ''}
-    <div class="tiles"><div class="tile"><p class="k">訓練量</p><p class="v num">${num(r.volume)}<small> kg</small></p></div><div class="tile"><p class="k">完成組數</p><p class="v num">${r.done}<small> / ${r.total}</small></p></div><div class="tile"><p class="k">時間</p><p class="v num">${esc(fmtDuration(session.startedAt, session.finishedAt) || '—')}</p></div><div class="tile"><p class="k">本週</p><p class="v num">${after.week.gym.count}<small> / ${after.week.gym.target}</small></p></div></div>
+    <div class="tiles">${home ? `<div class="tile"><p class="k">總次數</p><p class="v num">${num(repsOf(session))}<small> 下</small></p></div>` : `<div class="tile"><p class="k">訓練量</p><p class="v num">${num(r.volume)}<small> kg</small></p></div>`}<div class="tile"><p class="k">完成組數</p><p class="v num">${r.done}<small> / ${r.total}</small></p></div><div class="tile"><p class="k">時間</p><p class="v num">${esc(fmtDuration(session.startedAt, session.finishedAt) || '—')}</p></div><div class="tile"><p class="k">本週</p><p class="v num">${after.week.gym.count}<small> / ${after.week.gym.target}</small></p></div></div>
     ${newPrs.length ? `<p><b>PR！</b>${newPrs.map((p) => `${esc(p.name)} ${p.weight} kg × ${p.reps}`).join('、')}</p>` : ''}
     ${r.result === 'partial' ? `<p class="small">這次算部分完成（+${R.habits.gym.xp.partial} XP）：有動作一組都沒勾。下次也可以只做保底版。</p>` : ''}
     <button type="button" class="btn btn-primary gym" id="gs-ok">太好了</button></div>`;
@@ -307,7 +328,7 @@ async function finish() {
   confetti(1400);
   $('gs-ok').onclick = () => {
     sh.hidden = true; sh.innerHTML = '';
-    showToast(`健身房完成 +${xp} XP`, { ms: undoMs(), action: { label: '復原', run: async () => { removeGymSession(v4(), session.id); v4().gym.draft = { ...session, finishedAt: null, exercises: d.exercises }; await commit(); goTo('s-gym'); } } });
+    showToast(`${home ? '居家訓練' : '健身房'}完成 +${xp} XP`, { ms: undoMs(), action: { label: '復原', run: async () => { removeGymSession(v4(), session.id); v4().gym.draft = { ...session, finishedAt: null, exercises: d.exercises }; await commit(); goTo('s-gym'); } } });
     goTo('s-home');
   };
 }

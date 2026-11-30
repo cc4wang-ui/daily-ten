@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "_notes": "健身房課表：reel 模板（Upper 7 動作各 2 組、Lower 6 動作各 2–3 組），順序 Upper A → Lower A → Upper B → Lower B 只在完整課後推進；A＝B。exercise.id 對應 data/videos.json 的示範 Short。模板是草案，未經教練簽核。",
+  "version": 2,
+  "_notes": "健身房課表：reel 模板（Upper 7 動作各 2 組、Lower 6 動作各 2–3 組），順序 Upper A → Lower A → Upper B → Lower B 只在完整課後推進；A＝B。exercise.id 對應 data/videos.json 的示範 Short。模板是草案，未經教練簽核。居家全身（2026-11-30）：在台灣沒有健身房時用，只需要自己的體重＋一條中等阻力的彈力帶＋一張椅子；不需要門扣或固定點。紀錄不填重量，只記次數。",
   "sequence": ["Upper A", "Lower A", "Upper B", "Lower B"],
   "templates": {
     "upper": [
@@ -19,7 +19,18 @@
       { "id": "adductor-machine", "name": "內收肌器械", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "慢慢打開到有拉伸感，再夾緊回來。" },
       { "id": "leg-curl", "name": "腿後彎舉", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "腳跟往屁股勾，頂端停一下，慢慢放。" },
       { "id": "leg-extension", "name": "腿前伸展", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "伸直時夾緊大腿前側，放下時不要甩。" }
+    ],
+    "home": [
+      { "id": "push-up", "name": "伏地挺身", "sets": 3, "reps": "8–15", "kind": "compound", "cue": "身體從頭到腳跟一直線，胸口降到離地一個拳頭，手肘約 45 度。太難就手撐椅子。" },
+      { "id": "band-seated-row", "name": "彈力帶坐姿划船", "sets": 3, "reps": "12–20", "kind": "compound", "cue": "坐地、腿伸直，帶子繞過腳掌。手肘貼著身體往後拉，夾緊肩胛停 1 秒。" },
+      { "id": "home-split-squat", "name": "保加利亞分腿蹲", "sets": 3, "reps": "8–12", "kind": "compound", "cue": "後腳腳背放椅子上，前腳膝蓋順著腳尖往下蹲。次數是每一邊。" },
+      { "id": "band-rdl", "name": "彈力帶羅馬尼亞硬舉", "sets": 3, "reps": "12–20", "kind": "compound", "cue": "雙腳踩住帶子、雙手握短。屁股往後推、背打直，站起來時夾緊臀部。" },
+      { "id": "band-overhead-press", "name": "彈力帶肩上推", "sets": 2, "reps": "10–15", "kind": "compound", "cue": "雙腳踩住帶子，雙手在肩膀高度往上推到手臂伸直，肋骨不要外翻。" },
+      { "id": "band-pull-apart", "name": "彈力帶開肩", "sets": 2, "reps": "15–20", "kind": "isolation", "cue": "雙手與肩同寬握帶、手臂伸直，往兩側拉開到帶子碰胸口，不要聳肩。" },
+      { "id": "dead-bug", "name": "死蟲式", "sets": 2, "reps": "8–12", "kind": "isolation", "cue": "仰躺、下背貼地，對側手腳慢慢伸直再收回。次數是每一邊。" }
     ]
   },
-  "general": "一般建議（不是影片內容、不是醫療建議）：熱身 5–10 分鐘；多數正式組留 1–2 下餘力；某動作當天會痛就跳過它。"
+  "general": "一般建議（不是影片內容、不是醫療建議）：熱身 5–10 分鐘；多數正式組留 1–2 下餘力；某動作當天會痛就跳過它。",
+  "homeLabel": "居家全身",
+  "homeGeneral": "一般建議（不是醫療建議）：先原地動一動 3–5 分鐘；每組留 1–2 下餘力；彈力帶太輕就握短一點或放慢速度；某動作當天會痛就跳過它。"
 }
