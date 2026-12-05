@@ -178,7 +178,7 @@ function learnHtml(D, T, v) {
       <p class="vit-k">出現這些情況就停</p><ul class="vit-list">${li(A.stop?.signs)}<li><b>${esc(A.stop?.action || '')}</b></li></ul>
       <p class="vit-links">${whyLink(D.tasks.aerobic.handbook)}</p>`, false));
   }
-  if (S && !T.locked.ss && v.showSs !== false) {
+  if (S && !T.locked.ss && v.showSs !== false && T.tasks.some((t) => t.id === 'ss')) {
     out.push(topic('ss', `${D.tasks.ss.title}：步驟`, `<p class="vit-k">開始前</p><p>${esc(S.precheck || '')}</p>
       <p class="vit-k">做法</p><ol class="vit-list">${li(S.steps)}</ol><p class="small">${esc(S.evidence || '')}</p>
       <p class="vit-links">${whyLink(D.tasks.ss.handbook)}</p>`, false));

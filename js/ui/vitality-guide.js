@@ -57,16 +57,18 @@ function beep(times) {
 
 /* 螢幕恆亮：引導跑起來才要求 Wake Lock；回到前景時重新要求（系統在切到背景時會自動放掉）。
    不支援或被拒絕（舊版 iOS、省電模式）→ 顯示一行提示。倒數本來就由時間戳換算，螢幕鎖住再回來會自動跟上。 */
-let wake = null;
+let wake = null, wakePending = false; // wakePending：request 還沒回來時不再送第二個（否則會多握一個沒人放的鎖）
 const wakeSupported = () => typeof navigator !== 'undefined' && !!navigator.wakeLock && typeof navigator.wakeLock.request === 'function';
 function paintWake(ok) { const el = $('vg-wake'); if (el) { el.hidden = ok; el.textContent = ok ? '' : '這台裝置不能保持螢幕恆亮。回到 App 時間會自動跟上。'; } }
 async function wakeOn() {
   if (!run || run.mode !== 'run') return;
   if (!wakeSupported()) { paintWake(false); return; }
   try {
-    if (wake) return;
-    const w = await navigator.wakeLock.request('screen');
-    if (!run || run.mode !== 'run') { try { await w.release(); } catch { /* 已放掉 */ } return; }
+    if (wake || wakePending) return;
+    wakePending = true;
+    let w;
+    try { w = await navigator.wakeLock.request('screen'); } finally { wakePending = false; }
+    if (!run || run.mode !== 'run' || wake) { try { await w.release(); } catch { /* 已放掉 */ } return; }
     wake = w;
     w.addEventListener('release', () => { if (wake === w) wake = null; });
     paintWake(true);

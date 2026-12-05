@@ -59,7 +59,7 @@ export function planForWeek(week, data) {
     label: pastLabel || row?.label || '',
     focus: row?.focus || '',
     notes: arr(row?.notes).slice(),
-    record: row?.record || '',
+    record: (past && data?.weeks?.pastRecord) || row?.record || '',
     ssHint: row?.ss || null,
     past,
     aerobic: relabel(rowFor(data?.aerobic?.plan, w)),
