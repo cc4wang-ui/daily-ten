@@ -1,5 +1,7 @@
 # Daily Ten — 下一個對話接手
 
+2026-12-05 v45：修「顯示 v44 卻跑舊程式」（見 PROJECT_STATE.md 第一段）。活力訓練那一段的 CACHE 以 v45 為準。留給 Cross 真機確認：設定頁最下面是 v45，而且有「活力訓練」卡。
+
 2026-12-05 活力訓練（選用模組，D32）已做完，CACHE v44。先讀 PROJECT_STATE.md 第一段、runs/vitality-training/contract.md、reports/qa-vitality-1.md 與 qa-vitality-2.md。開啟方式：設定 → 活力訓練 → 開啟。留給 Cross 真機確認：骨盆底肌引導的圓圈與提示音、有氧引導跑 5 分鐘螢幕會不會自己暗掉、鎖螢幕再回來時間有沒有跟上。下一輪可做（都要先問 Cross）：有氧的每週 XP 上限、停－動進階加「至少 2 週」、安全檢查的「已取得醫師許可」、把活力訓練接進今日頁的「下一步」。
 
 2026-11-30 居家全身（自重＋彈力帶）已做完（D31）。先讀 PROJECT_STATE.md 第一段、runs/home-workout/contract.md。留給 Cross 真機確認：動作難度與彈力帶阻力合不合適、7 個動作 18 組的時間長度。下一輪可做：居家課的次數 PR、分 A／B 兩套、計時型動作（平板撐體）。
