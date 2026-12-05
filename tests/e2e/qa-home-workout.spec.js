@@ -406,9 +406,10 @@ base('QA-H14 資料：居家 7 個動作 18 組、涵蓋推拉腿髖肩核心、
   for (const e of T) { const v = VIDEOS.items.find((x) => x.id === e.id); expect(v, e.id).toBeTruthy(); expect(v.youtubeId).toMatch(/^[\w-]{11}$/); }
 });
 
-base('QA-H15 sw.js：CACHE＝daily-ten-v42、預快取清單含居家課需要的檔案且檔案都存在', async () => {
+base('QA-H15 sw.js：CACHE ≥ daily-ten-v42、預快取清單含居家課需要的檔案且檔案都存在', async () => {
   const { cache, assets } = swAssets();
-  expect(cache).toBe('daily-ten-v42');
+  /* 2026-12-05：原本釘死 v42，下一次改版（v43，D32）必然變紅；改成「不低於居家課上線的 v42」。 */
+  expect(Number((/^daily-ten-v(\d+)$/.exec(cache) || [])[1])).toBeGreaterThanOrEqual(42);
   for (const f of ['./data/gym.json', './data/swaps.json', './data/videos.json', './data/game.json', './js/ui/gym.js', './js/game/gym.js', './js/game/core.js', './js/game/swap.js', './js/state/v4.js', './js/ui/home.js']) expect(assets, f).toContain(f);
   for (const a of assets) if (a !== './') expect(() => readRepo(a.replace(/^\.\//, '')), a).not.toThrow();
 });
