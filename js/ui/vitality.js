@@ -1,7 +1,7 @@
 /* Daily Ten — 活力訓練（選用模組，預設關閉；契約 runs/vitality-training/contract.md）。
    今日頁入口卡 vitalityCard()（enabled && showOnHome 才有；文字中性）→ 畫面 s-vitality。
    畫面由 vitalityToday().locked.reason 決定：safety（安全檢查）→ baseline（年齡與開始日）→ notStarted → 解鎖後的主畫面：
-   本週標題、今日任務（1 次點擊完成＋10 秒內可復原）、一般性提示、量測表單、進度圖（純 SVG）、小測驗、阻力處方、降敏感（只有泌尿科路徑）、頁尾。
+   本週標題、今日任務（1 次點擊完成＋10 秒內可復原）、怎麼做（教學卡）、一般性提示、量測表單、進度圖（純 SVG）、小測驗、阻力處方、降敏感（只有泌尿科路徑）、頁尾。
    健康數字與說明文字全部來自 data/vitality.json；計算在 js/game/vitality.js；寫入在 js/state/v4.js。這個檔只有版面與按鈕字。
    只給 XP：不算連續天數、Perfect Day、每週三環。資料只在這台裝置。一般性參考，不是醫療建議。 */
 import { $, esc } from './dom.js';
@@ -157,6 +157,34 @@ async function checkTask(id) {
     /* 1 次點擊：記一筆沒有計時的練習（停 0 次、0 秒）；要計時就用「開始引導」 */
     await recordWithUndo(t.title, () => addVitalitySs(v4(), { date, stage: v.ss.stage, stops: 0, seconds: 0, now: now() }), (sid) => removeVitalitySs(v4(), sid));
   }
+}
+
+/* ---------- 怎麼做（教學卡；內容全部來自 data/vitality.json，這裡只有小標） ---------- */
+function learnHtml(D, T, v) {
+  const li = (list) => (list || []).filter(Boolean).map((t) => `<li>${esc(t)}</li>`).join('');
+  const topic = (id, title, inner, open) => `<details class="vit-learn" id="vit-learn-${id}"${open ? ' open' : ''}><summary><span>${esc(title)}</span>${icon('chevron', { size: 18 })}</summary><div class="vit-learn-body">${inner}</div></details>`;
+  const P = D.pf, A = D.aerobic, S = D.ss;
+  const out = [];
+  if (P && !T.locked.pf) {
+    out.push(topic('pf', `${D.tasks.pf.title}：怎麼找、怎麼練`, `<p class="vit-k">找肌肉</p><ol class="vit-list">${li(P.find)}</ol>
+      <p class="vit-k">鏡子自查</p><p>${esc(P.mirror || '')}</p><p>${esc(P.mirrorFail || '')}</p>
+      <p class="vit-k">常見錯誤</p><ul class="vit-list">${(P.mistakes || []).map((m) => `<li><b>${esc(m.mistake)}</b>：${esc(m.fix)}</li>`).join('')}</ul>
+      <p class="vit-k">日常練習</p><ul class="vit-list">${li(P.functional?.items)}</ul>
+      <p class="vit-links">${whyLink(D.tasks.pf.handbook)}</p>`, T.week === 0));
+  }
+  if (A) {
+    out.push(topic('aerobic', `${D.tasks.aerobic.title}：怎麼做、怎麼加`, `<p class="vit-k">每一次</p><ul class="vit-list">${li([A.warmup?.text, D.hr?.talk?.moderate, A.cooldown?.text])}</ul>
+      <p class="vit-k">往上加</p><ul class="vit-list">${li(A.rules)}</ul>
+      <p class="vit-k">出現這些情況就停</p><ul class="vit-list">${li(A.stop?.signs)}<li><b>${esc(A.stop?.action || '')}</b></li></ul>
+      <p class="vit-links">${whyLink(D.tasks.aerobic.handbook)}</p>`, false));
+  }
+  if (S && !T.locked.ss && v.showSs !== false) {
+    out.push(topic('ss', `${D.tasks.ss.title}：步驟`, `<p class="vit-k">開始前</p><p>${esc(S.precheck || '')}</p>
+      <p class="vit-k">做法</p><ol class="vit-list">${li(S.steps)}</ol><p class="small">${esc(S.evidence || '')}</p>
+      <p class="vit-links">${whyLink(D.tasks.ss.handbook)}</p>`, false));
+  }
+  if (!out.length) return '';
+  return `<section class="card" id="vit-learn" aria-labelledby="vit-learn-t"><div class="card-head"><h3 class="card-title" id="vit-learn-t">怎麼做</h3><span class="small">點開看步驟</span></div>${out.join('')}</section>`;
 }
 
 /* ---------- 量測表單 ---------- */
@@ -373,12 +401,13 @@ export function renderVitality() {
 
   const plan = planForWeek(T.week, D);
   const head = `<section class="card vit-week" id="vit-week"><div class="card-head"><h3 class="card-title">第 ${T.week} 週</h3><span class="tag vit">${esc(plan.label)}</span></div><p class="vit-focus">${esc(plan.focus)}</p>
+    ${plan.past && D.weeks.pastNote ? `<p class="small" id="vit-past">${esc(D.weeks.pastNote)}</p>` : ''}
     ${T.notes.length ? `<ul class="vit-list">${T.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
     ${plan.pf && plan.pf.functional && !T.locked.pf ? `<p class="small">日常練習：${esc(plan.pf.functional)}</p>` : ''}</section>`;
   const tasks = `<section class="card" aria-labelledby="vit-tasks-t"><div class="card-head"><h3 class="card-title" id="vit-tasks-t">今日任務</h3><span class="small">點左邊圓圈記錄</span></div><div id="vit-tasks">${T.tasks.map(taskHtml).join('')}</div></section>`;
   const advice = T.advice ? `<section class="card vit-advice" id="vit-advice" role="status"><div class="card-head"><h3 class="card-title">一般性提示</h3></div>${T.advice.texts.map((t) => `<p>${esc(t)}</p>`).join('')}<p class="small">${esc(T.advice.route)}</p></section>` : '';
 
-  body.innerHTML = pelvic + head + tasks + advice + measureHtml(D, v) + chartsHtml(D, v) + quizHtml(D, v) + resistHtml(D, T.week) + referralHtml(D) + footerHtml(v);
+  body.innerHTML = pelvic + head + tasks + learnHtml(D, T, v) + advice + measureHtml(D, v) + chartsHtml(D, v) + quizHtml(D, v) + resistHtml(D, T.week) + referralHtml(D) + footerHtml(v);
   body.querySelectorAll('.vit-task-check').forEach((b) => { b.onclick = () => checkTask(b.dataset.id); });
   body.querySelectorAll('.vit-task-guide').forEach((b) => { b.onclick = () => startVitalityGuide(b.dataset.id); });
   wireMeasure(D, v);

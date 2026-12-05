@@ -4,6 +4,7 @@
    停－動：選階段 → 總時間正計時、按「停」開始倒數並計次 → 結束並記錄。畫面上沒有任何興奮度分數。
    時間：倒數與正計時一律由時間戳換算（同 stretch.js）：elapsed＝有效現在 − base；暫停時有效現在凍結在 pausedAt，繼續時 base 往後移。
    健康數字（秒數、次數、分鐘、百分比）與說明文字全部來自 data/vitality.json；這個檔只有按鈕字與版面。
+   螢幕恆亮：三個引導跑起來時要求 Wake Lock，不支援就顯示提示（見 wakeOn）。
    完成 → 寫入 state.v4.vitality → toast「+N XP」＋10 秒內可復原 → 回 s-vitality。 */
 import { $, esc, activeScreen } from './dom.js';
 import { icon } from './icons.js';
@@ -54,9 +55,37 @@ function beep(times) {
   } catch { /* 沒聲音也沒關係 */ }
 }
 
+/* 螢幕恆亮：引導跑起來才要求 Wake Lock；回到前景時重新要求（系統在切到背景時會自動放掉）。
+   不支援或被拒絕（舊版 iOS、省電模式）→ 顯示一行提示。倒數本來就由時間戳換算，螢幕鎖住再回來會自動跟上。 */
+let wake = null;
+const wakeSupported = () => typeof navigator !== 'undefined' && !!navigator.wakeLock && typeof navigator.wakeLock.request === 'function';
+function paintWake(ok) { const el = $('vg-wake'); if (el) { el.hidden = ok; el.textContent = ok ? '' : '這台裝置不能保持螢幕恆亮。回到 App 時間會自動跟上。'; } }
+async function wakeOn() {
+  if (!run || run.mode !== 'run') return;
+  if (!wakeSupported()) { paintWake(false); return; }
+  try {
+    if (wake) return;
+    const w = await navigator.wakeLock.request('screen');
+    if (!run || run.mode !== 'run') { try { await w.release(); } catch { /* 已放掉 */ } return; }
+    wake = w;
+    w.addEventListener('release', () => { if (wake === w) wake = null; });
+    paintWake(true);
+  } catch { wake = null; paintWake(false); }
+}
+function wakeOff() { const w = wake; wake = null; if (w) { try { const p = w.release(); if (p && p.catch) p.catch(() => {}); } catch { /* 已放掉 */ } } }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !run || run.mode !== 'run') return;
+    sync(); // 鎖螢幕或切走再回來：先用時間戳把畫面追上
+    wakeOn();
+  });
+}
+const WAKE_HINT = '<p class="small vg-wake" id="vg-wake" role="status" hidden></p>';
+function tickStart() { sync(); if (!run || run.mode !== 'run') return; run.timer = setInterval(sync, TICK_MS); wakeOn(); }
+
 const effNow = () => (run.paused && run.pausedAt != null ? run.pausedAt : Date.now());
 const elapsedMs = () => Math.max(0, effNow() - run.base);
-function close() { if (run && run.timer) clearInterval(run.timer); run = null; $('guide').hidden = true; $('guide').innerHTML = ''; }
+function close() { if (run && run.timer) clearInterval(run.timer); run = null; wakeOff(); $('guide').hidden = true; $('guide').innerHTML = ''; }
 function exit() { close(); goTo('s-vitality'); }
 function togglePause() {
   if (!run || run.mode !== 'run') return;
@@ -155,9 +184,8 @@ function startPf() {
     <p class="cue" id="vg-cue"></p>
     <p class="next">${esc(D.pf.cues?.body || '')}${esc(D.pf.cues?.breath || '')}</p>
     <p class="next num" id="vg-total"></p>
-    <div class="btn-row">${pauseBtn()}</div>`);
-  sync();
-  run.timer = setInterval(sync, TICK_MS);
+    <div class="btn-row">${pauseBtn()}</div>${WAKE_HINT}`);
+  tickStart();
 }
 function paintPfSegment(seg) {
   const C = vitalityData().pf.cues || {};
@@ -239,11 +267,10 @@ function startAerobic() {
     <p class="cue" id="vg-talk"></p>
     <p class="next" id="vg-next"></p>
     <p class="next num" id="vg-total"></p>
-    <div class="btn-row">${pauseBtn()}<button type="button" class="btn" id="vg-finish">提早結束</button></div>
+    <div class="btn-row">${pauseBtn()}<button type="button" class="btn" id="vg-finish">提早結束</button></div>${WAKE_HINT}
     ${stopSignsHtml()}`);
   $('vg-finish').onclick = () => finishAerobic(true);
-  sync();
-  run.timer = setInterval(sync, TICK_MS);
+  tickStart();
 }
 function paintAerobicSegment(seg, i) {
   const next = run.segs[i + 1];
@@ -304,7 +331,7 @@ function startSs() {
     <p class="vg-pausecount num" id="vg-count" aria-live="off"></p>
     <button type="button" class="btn btn-primary vg-stopbtn" id="vg-stop">停</button>
     <p class="vg-rep">已停 <b class="num" id="vg-stops">0</b> 次</p>
-    <div class="btn-row">${pauseBtn()}<button type="button" class="btn" id="vg-finish">結束並記錄</button></div>`);
+    <div class="btn-row">${pauseBtn()}<button type="button" class="btn" id="vg-finish">結束並記錄</button></div>${WAKE_HINT}`);
   $('vg-stop').onclick = () => {
     if (run.stopUntil == null) {
       run.stops = Math.min(run.stops + 1, VL.stops[1]);
@@ -314,8 +341,7 @@ function startSs() {
     sync();
   };
   $('vg-finish').onclick = finishSs;
-  sync();
-  run.timer = setInterval(sync, TICK_MS);
+  tickStart();
 }
 function syncSs() {
   setText('vg-total', fmtClock(Math.floor(elapsedMs() / SEC)));

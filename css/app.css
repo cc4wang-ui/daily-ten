@@ -435,6 +435,15 @@ a{color:inherit}
 .vit-why .ic{flex:none}
 .vit-focus{font-weight:700;font-size:var(--fs-md)}
 .vit-advice{background:var(--fill)}
+.vit-learn{border-top:1px solid var(--line)}
+.vit-learn summary{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);min-height:var(--touch);font-weight:800;cursor:pointer;list-style:none}
+.vit-learn summary::-webkit-details-marker{display:none}
+.vit-learn summary .ic{flex:none;transition:transform .2s ease}
+.vit-learn[open] summary .ic{transform:rotate(90deg)}
+.vit-learn-body{padding-bottom:var(--sp-3)}
+.vit-learn-body p{margin:0 0 var(--sp-1)}
+.vg .vg-wake{margin:var(--sp-2) 0 0;color:var(--ink-3)}
+@media (prefers-reduced-motion:reduce){.vit-learn summary .ic{transition:none}}
 /* 安全檢查 */
 .vit-checks{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) 0}
 .vit-safety-item{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);text-align:left;font-weight:600}

@@ -50,17 +50,21 @@ export function planForWeek(week, data) {
   const rows = arr(data?.weeks?.rows);
   const row = rowFor(rows, w);
   const lastTo = rows.length ? rows[rows.length - 1].to : null;
+  const past = lastTo != null && w > lastTo;
+  /* 表外的週次（來源沒寫之後怎麼做）：沿用最後一列的內容，但標籤改成 data.weeks.pastLabel，不再寫成表內的週次範圍。 */
+  const pastLabel = past ? data?.weeks?.pastLabel || '' : '';
+  const relabel = (r) => (r && pastLabel && r.to != null && w > r.to ? { ...r, label: pastLabel } : r);
   return {
     week: w,
-    label: row?.label || '',
+    label: pastLabel || row?.label || '',
     focus: row?.focus || '',
     notes: arr(row?.notes).slice(),
     record: row?.record || '',
     ssHint: row?.ss || null,
-    past: lastTo != null && w > lastTo,
-    aerobic: rowFor(data?.aerobic?.plan, w),
-    pf: rowFor(data?.pf?.plan, w),
-    resist: rowFor(data?.resist?.plan, w)
+    past,
+    aerobic: relabel(rowFor(data?.aerobic?.plan, w)),
+    pf: relabel(rowFor(data?.pf?.plan, w)),
+    resist: relabel(rowFor(data?.resist?.plan, w))
   };
 }
 
@@ -120,6 +124,14 @@ export function aerobicSegments(kind, minutes, data, zones, opts = {}) {
   const row = (Number.isInteger(wk) ? rowFor(plan, wk) : null) || plan[plan.length - 1] || null;
   const range = row?.hr || plan[plan.length - 1]?.hr || null;
   return [seg(A.steadyName || '主課', m, range?.lo ?? null, range?.hi ?? null, data.hr?.talk?.moderate)];
+}
+
+/* 停－動每週次數（來源：每個階段寫每週幾次）。max 是 null＝來源只寫「至少」，沒有上限。 */
+function ssPerWeek(data, stageNo) {
+  const stages = arr(data?.ss?.stages);
+  const stage = stages.find((s) => s.stage === stageNo) || stages[0] || null;
+  const per = stage?.perWeek || data?.ss?.perWeek || null;
+  return { stage, per, max: Number.isInteger(per?.max) ? per.max : null };
 }
 
 /* 訓練週（由開始日起算）內的紀錄 */
@@ -206,12 +218,16 @@ export function vitalityToday(vit, data, today) {
     });
   }
   if (week > 0 && v.showSs !== false) {
-    const stage = arr(data.ss?.stages).find((s) => s.stage === v.ss?.stage) || arr(data.ss?.stages)[0] || null;
-    const per = stage?.perWeek || data.ss?.perWeek || null;
+    const { stage, per, max } = ssPerWeek(data, v.ss?.stage);
+    /* 每週進度算「有練的天數」；到來源寫的每週上限就算本週完成，今天不再列為未完成（不鼓勵做得比來源多）。 */
+    const ssDays = new Set(st.ss.map((s) => s?.date)).size;
+    const weekFull = max != null && ssDays >= max;
+    const today1 = arr(v.ss?.sessions).some((s) => s?.date === today);
     add('ss', {
-      sub: pelvic ? pelvicText : stage ? `階段 ${stage.stage}：${stage.name}・每週 ${rangeText(per, ' 次')}` : '',
-      done: !pelvic && arr(v.ss?.sessions).some((s) => s?.date === today),
-      progress: { done: st.ss.length, target: num(per?.min), max: per?.max ?? null, unit: '次／週' },
+      sub: pelvic ? pelvicText : stage ? `階段 ${stage.stage}：${stage.name}・每週 ${rangeText(per, ' 次')}${weekFull && !today1 ? `・${data.ss?.weekFullText || ''}` : ''}` : '',
+      done: !pelvic && (today1 || weekFull),
+      weekFull: !pelvic && weekFull,
+      progress: { done: ssDays, target: num(per?.min), max: per?.max ?? null, unit: '次／週' },
       locked: pelvic, checkable: !pelvic
     });
   }
@@ -308,7 +324,7 @@ function gameDayOfIso(at, rules) {
 
 /* XP 事件（只有 enabled === true 才給；XP 數值在 rules.habits.vitality.xp）。
    pf：當日組數達到當週「每天組數」（要有開始日才知道週次；第 0 週沒有組數目標）。
-   aerobic：當日有氧分鐘數 > 0。ss：當日有停－動紀錄（一天最多一次）。
+   aerobic：當日有氧分鐘數 > 0。ss：當日有停－動紀錄（一天最多一次；每個訓練週到 data.ss 的每週上限為止）。
    measure：每個訓練週第一筆量測。quiz：該章全對（紀錄的題數要等於資料檔的題數）。
    回傳依日期排序；每筆 {date, kind, habit: 'vitality', xp, label}。 */
 export function vitalityXpEvents(vit, data, rules) {
@@ -326,8 +342,18 @@ export function vitalityXpEvents(vit, data, rules) {
     if (target > 0 && num(d.pf) >= target) push(date, 'pf', X.pf, `${T.pf?.title || '骨盆底肌'} ${target} 組`);
     if (num(d.aerobicMin) > 0) push(date, 'aerobic', X.aerobic, `${T.aerobic?.title || '有氧'} ${d.aerobicMin} 分鐘`);
   }
-  const ssDates = new Set(arr(vit.ss?.sessions).map((s) => s?.date).filter((d) => typeof d === 'string'));
-  for (const date of [...ssDates].sort()) push(date, 'ss', X.ss, T.ss?.title || '停－動練習');
+  /* 停－動：一天最多一次；同一個訓練週給到來源寫的每週上限為止（看當天第一筆的階段；只寫「至少」的階段沒有上限）。沒有開始日就不分週。 */
+  const ssFirst = new Map();
+  for (const s of arr(vit.ss?.sessions)) if (isObj(s) && typeof s.date === 'string' && !ssFirst.has(s.date)) ssFirst.set(s.date, s.stage);
+  const ssPerWeekCount = new Map();
+  for (const date of [...ssFirst.keys()].sort()) {
+    const w = vitalityWeek(start, date);
+    const { max } = ssPerWeek(data, ssFirst.get(date));
+    const n = w == null ? 0 : ssPerWeekCount.get(w) || 0;
+    if (w != null && max != null && n >= max) continue;
+    if (w != null) ssPerWeekCount.set(w, n + 1);
+    push(date, 'ss', X.ss, T.ss?.title || '停－動練習');
+  }
   const seenWeeks = new Set();
   for (const m of arr(vit.measures).slice().sort((a, b) => (String(a?.date) < String(b?.date) ? -1 : 1))) {
     const w = vitalityWeek(start, m?.date);

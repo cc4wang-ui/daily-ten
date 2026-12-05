@@ -539,3 +539,48 @@ test('ssAdvice：沒計時的紀錄（0 秒）不蓋掉上一次有計時的結�
   assert.equal(r.lastSeconds, data.ss.advanceSec);
   assert.equal(r.sessions, 2);
 });
+
+/* ---------- 第 2 輪：表外週次的標籤、停－動每週上限 ---------- */
+test('第 25 週起：標籤改成 pastLabel，內容沿用最後一列；表內的週次不受影響', () => {
+  const p24 = planForWeek(24, data);
+  assert.equal(p24.past, false); assert.equal(p24.label, '第 13–24 週'); assert.equal(p24.aerobic.label, '第 13–24 週'); assert.equal(p24.resist.label, '第 13–24 週');
+  const p25 = planForWeek(25, data);
+  assert.equal(p25.past, true);
+  assert.equal(p25.label, data.weeks.pastLabel);
+  assert.equal(p25.aerobic.label, data.weeks.pastLabel);
+  assert.equal(p25.resist.label, data.weeks.pastLabel);
+  assert.equal(p25.pf.label, '第 13 週起', '骨盆底肌最後一列本來就沒有結束週');
+  const strip = (r) => ({ ...r, label: null });
+  assert.deepEqual(strip(p25.aerobic), strip(p24.aerobic));
+  assert.deepEqual(strip(p25.resist), strip(p24.resist));
+  assert.equal(data.aerobic.plan[data.aerobic.plan.length - 1].label, '第 13–24 週', '不改動資料檔');
+  assert.equal(vitalityToday(vit(), data, day(25 * 7)).label, data.weeks.pastLabel);
+});
+
+test('停－動每週上限：進度算天數；到上限算本週完成；XP 每週最多給到上限', () => {
+  const ses = (n, stage = 1) => ({ id: `s${n}`, date: day(n), stage, stops: 0, seconds: 0, at: `${day(n)}T21:00:00+09:00` });
+  const max = data.ss.stages[0].perWeek.max;
+  assert.equal(max, 3);
+  const X = rules.habits.vitality.xp.ss;
+  /* 第 1 週（day 7–13）七天都練 */
+  const all = vit({ ss: { stage: 1, sessions: [7, 8, 8, 9, 10, 11, 12, 13].map((n) => ses(n)) } });
+  const ev = vitalityXpEvents(all, data, rules).filter((e) => e.kind === 'ss');
+  assert.deepEqual(ev.map((e) => e.date), [day(7), day(8), day(9)], '同一個訓練週只給前 3 天');
+  assert.equal(ev.reduce((a, e) => a + e.xp, 0), max * X);
+  /* 跨週重新計 */
+  const two = vit({ ss: { stage: 1, sessions: [7, 8, 9, 10, 14, 15].map((n) => ses(n)) } });
+  assert.deepEqual(vitalityXpEvents(two, data, rules).filter((e) => e.kind === 'ss').map((e) => e.date), [day(7), day(8), day(9), day(14), day(15)]);
+  /* 階段 2 只寫「至少」：沒有上限 */
+  const s2 = vit({ ss: { stage: 2, sessions: [7, 8, 9, 10, 11].map((n) => ses(n, 2)) } });
+  assert.equal(vitalityXpEvents(s2, data, rules).filter((e) => e.kind === 'ss').length, 5);
+  /* 今日任務 */
+  const t2 = vitalityToday(vit({ ss: { stage: 1, sessions: [ses(7), ses(8), ses(8)] } }), data, day(9)).tasks.find((x) => x.id === 'ss');
+  assert.equal(t2.progress.done, 2, '同一天兩筆算 1 天'); assert.equal(t2.done, false); assert.equal(t2.weekFull, false);
+  const t3 = vitalityToday(vit({ ss: { stage: 1, sessions: [ses(7), ses(8), ses(9)] } }), data, day(10)).tasks.find((x) => x.id === 'ss');
+  assert.equal(t3.progress.done, 3); assert.equal(t3.done, true); assert.equal(t3.weekFull, true);
+  assert.ok(t3.sub.includes(data.ss.weekFullText));
+  const tNext = vitalityToday(vit({ ss: { stage: 1, sessions: [ses(7), ses(8), ses(9)] } }), data, day(14)).tasks.find((x) => x.id === 'ss');
+  assert.equal(tNext.done, false, '下一個訓練週重新開始'); assert.equal(tNext.progress.done, 0);
+  const tS2 = vitalityToday(vit({ ss: { stage: 2, sessions: [7, 8, 9, 10].map((n) => ses(n, 2)) } }), data, day(11)).tasks.find((x) => x.id === 'ss');
+  assert.equal(tS2.done, false, '階段 2 沒有上限'); assert.equal(tS2.weekFull, false);
+});

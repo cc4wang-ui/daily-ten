@@ -12,6 +12,8 @@ Cross 的個人習慣遊戲（PWA，無帳號、離線可用、資料只在裝�
 
 營養（工具卡，不是第四個習慣）：今日頁的營養卡顯示每天 3,400 kcal 與三大營養素目標；點進去可逐餐打勾 5 餐（04:00 換日後重新開始）、記早上體重、看 7 天平均與每週調整建議（不動／每天 +150／每天 −150 kcal）。不計 XP、不算連續天數。數字在 `data/nutrition.json`，計算在 `js/game/nutrition.js`。
 
+活力訓練（選用模組，預設關閉，D32）：設定 → 活力訓練 → 開啟後，今日頁出現入口卡。內容有安全檢查、今日任務、教學卡、三個計時引導、小測驗與進度圖。只給 XP，不算連續天數與三環。數字在 `data/vitality.json`，計算在 `js/game/vitality.js`。一般性參考，不是醫療建議。
+
 示範影片：每個健身房動作與伸展項目各 1 支 YouTube Short，是搜尋結果中相關且觀看數最高者（`data/videos.json` 記錄觀看數、頻道、查核時間；研究方法見 `runs/redo-v1/reports/videos.md`）。影片在 YouTube 開啟，不內嵌；離線時照文字口令做。
 
 正式網址：`https://daily-ten-app.vercel.app/`（Vercel 轉送 GitHub Pages，main merge 即更新；見 `docs/DEPLOY.md`）。
@@ -20,10 +22,10 @@ Cross 的個人習慣遊戲（PWA，無帳號、離線可用、資料只在裝�
 ```
 index.html  css/{tokens,app}.css  js/app.js
 js/state/   store.js migrate.js schema.js backup.js（v3 容器，原樣保留）、v4.js（三習慣資料：state.v4）
-js/game/    core.js（XP／等級／連續／Perfect／成就／PR，純函式）、gym.js、explore.js、nutrition.js（營養合計與每週調整，純函式）
-js/ui/      home gym stretch explore nutrition progress settings celebrate videos model nav dom toast icons backup update relocate
-data/       game.json gym.json stretch.json explore.json achievements.json coach.json videos.json nutrition.json
-tests/      core.test.mjs、nutrition.test.mjs（node --test）、state.*.spec.js、e2e/*.spec.js（Playwright）
+js/game/    core.js（XP／等級／連續／Perfect／成就／PR，純函式）、gym.js、explore.js、nutrition.js（營養合計與每週調整，純函式）、vitality.js（活力訓練，純函式）
+js/ui/      home gym stretch explore nutrition vitality vitality-guide progress settings celebrate videos model nav dom toast icons backup update relocate
+data/       game.json gym.json stretch.json explore.json achievements.json coach.json videos.json nutrition.json vitality.json
+tests/      core.test.mjs、nutrition.test.mjs、vitality.test.mjs（node --test）、state.*.spec.js、e2e/*.spec.js（Playwright）
 ```
 
 ## 開發
