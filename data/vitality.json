@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "_notes": "活力訓練的規則資料。健康數字只來自手冊 content.py（v3）；每個區塊的 src 寫圖表鍵或內文句子開頭，供逐一核對。範圍值存 {min,max}，預設取下限。遊戲數字（XP）不放這裡，在 data/game.json 的 habits.vitality。文字是一般性參考，不是醫療建議。",
+  "handbookUrl": "https://claude.ai/artifact/M6iLW8jmZ1PZygCB6X7EQP",
+  "tasks": {
+    "pf": { "title": "骨盆底肌", "handbook": "骨盆底肌：先找對肌肉，再練 12 週" },
+    "aerobic": { "title": "有氧", "handbook": "有氧：每週 4 次，照表做 24 週" },
+    "ss": { "title": "停－動練習", "handbook": "延長時間：分 5 個階段練控制" },
+    "measure": { "title": "量現況", "handbook": "怎麼用這本手冊" },
+    "resist": { "title": "阻力訓練", "handbook": "阻力訓練與減重：輔助，但要做" }
+  },
+  "weeks": {
+    "src": "plan（整合執行表：第 0–24 週）；不含問卷",
+    "rows": [
+      { "from": 0, "to": 0, "label": "第 0 週", "focus": "不改習慣，只量現況。", "notes": ["鏡子前找骨盆底肌。", "用碼錶記一週的射精時間。", "對照安全檢查的症狀與病史。"], "ss": null, "record": "記 EHS、射精時間、腰圍、體重。" },
+      { "from": 1, "to": 2, "label": "第 1–2 週", "focus": "快走與骨盆底肌起步。", "notes": [], "ss": "階段 1：自己練停－動。", "record": "每週記一次現況。" },
+      { "from": 3, "to": 4, "label": "第 3–4 週", "focus": "有氧加次數，走路時輕收。", "notes": [], "ss": "階段 1 到 2：滿 2 週且能撐 10 分鐘以上。", "record": "每週記一次現況。" },
+      { "from": 5, "to": 8, "label": "第 5–8 週", "focus": "有氧加時間，開始阻力訓練。", "notes": [], "ss": "階段 3：伴侶的手。", "record": "每週記一次現況。" },
+      { "from": 9, "to": 12, "label": "第 9–12 週", "focus": "有氧加間歇，骨盆底肌收 10 秒。", "notes": [], "ss": "階段 4–5。", "record": "第 12 週再量 EHS 與腰圍。" },
+      { "from": 13, "to": 24, "label": "第 13–24 週", "focus": "維持。", "notes": [], "ss": "維持。", "record": "第 24 週全部再量一次。" }
+    ]
+  },
+  "safety": {
+    "src": "stop、doc、pt 三張表；BODY「骨盆底太緊的人，練收縮可能更糟」",
+    "intro": "開始前先看一次。有任何一項就先停。",
+    "items": [
+      { "id": "history", "effect": "block", "text": "有心血管、糖尿病或腎臟病史。", "src": "stop 列 1" },
+      { "id": "chest", "effect": "block", "text": "胸、頸、下巴或手臂會疼痛或不適。", "src": "stop 列 2" },
+      { "id": "nitrate", "effect": "block", "text": "正在用硝酸鹽類藥物，含舌下硝化甘油。", "src": "doc 列 7" },
+      { "id": "pelvicPain", "effect": "pelvic", "text": "有骨盆疼痛，或練習時會痛。", "src": "pt 列 4" },
+      { "id": "urine", "effect": "pelvic", "text": "排尿困難、停不住尿流或漏尿。", "src": "pt 列 3；「排尿困難」是契約用詞" },
+      { "id": "tight", "effect": "pelvic", "text": "性交疼痛或排便困難。", "src": "pt 列 5" }
+    ],
+    "results": {
+      "block": "先就醫，取得醫師許可再開始。",
+      "pelvic": "先找骨盆底物理治療師。骨盆底肌與停－動先不開放。",
+      "pass": "可以開始。運動中不舒服就停下。"
+    }
+  },
+  "hr": {
+    "src": "inten；BODY「最大心率是心臟每分鐘能跳的最高次數」「各試驗用的強度落在最大心率的 40–79%」",
+    "formulaBase": 220,
+    "formulaText": "最大心率的估算法：220 減年齡。",
+    "pct": { "p55": 55, "p64": 64, "p70": 70, "p79": 79 },
+    "example": { "age": 40, "max": 180, "p55": 99, "p70": 126, "p79": 142 },
+    "talk": {
+      "moderate": "能說話，但不能唱歌。",
+      "high": "說幾個字就要換氣。"
+    },
+    "note": "部分降血壓藥會降低最大心率。這時改用談話測試。",
+    "level": "合併建議"
+  },
+  "aerobic": {
+    "src": "aero；BODY「每次先熱身 5–10 分鐘」起的 8 個步驟、「間歇課一次 40 分鐘」",
+    "types": ["快走", "慢跑", "騎車", "游泳"],
+    "warmup": { "min": 5, "max": 10, "text": "先熱身 5–10 分鐘，用慢走或低速。" },
+    "cooldown": { "min": 5, "max": 10, "text": "結束後緩和 5–10 分鐘，速度再放慢。" },
+    "rules": [
+      "能輕鬆完成上一週的全部課表，才往上加。",
+      "每次只加一項：時間、次數或強度。",
+      "時間不夠時，可拆成 3 段，每段 10 分鐘。"
+    ],
+    "stop": {
+      "src": "stop 列 2–4",
+      "signs": ["胸、頸、下巴或手臂疼痛或不適", "喘不過氣、頭暈、快要昏倒", "心跳狂飆、心悸"],
+      "action": "立刻停下，就醫。"
+    },
+    "plan": [
+      { "from": 0, "to": 0, "label": "第 0 週", "perWeek": 0, "minutes": null, "intervalPerWeek": null, "hr": null, "text": "不運動，只做安全檢查。", "advance": null, "level": "指引，中", "src": "aero 列 1" },
+      { "from": 1, "to": 2, "label": "第 1–2 週", "perWeek": 3, "minutes": { "min": 30, "max": 30 }, "intervalPerWeek": null, "hr": { "lo": 55, "hi": 64 }, "text": "每週 3 次，每次 30 分鐘快走。", "advance": "能完成全部課表，再進下一列。", "level": "中", "src": "aero 列 2" },
+      { "from": 3, "to": 4, "label": "第 3–4 週", "perWeek": 4, "minutes": { "min": 30, "max": 30 }, "intervalPerWeek": null, "hr": { "lo": 55, "hi": 64 }, "text": "每週 4 次，每次 30 分鐘。", "advance": "先加次數，不加強度。", "level": "中", "src": "aero 列 3" },
+      { "from": 5, "to": 8, "label": "第 5–8 週", "perWeek": 4, "minutes": { "min": 35, "max": 40 }, "intervalPerWeek": null, "hr": { "lo": 55, "hi": 70 }, "text": "每週 4 次，每次 35–40 分鐘。", "advance": "加時間。", "level": "中", "src": "aero 列 4" },
+      { "from": 9, "to": 12, "label": "第 9–12 週", "perWeek": 4, "minutes": { "min": 40, "max": 40 }, "intervalPerWeek": { "min": 1, "max": 1 }, "hr": { "lo": 55, "hi": 70 }, "text": "每週 4 次，每次 40 分鐘。其中 1 次改間歇。", "advance": "加間歇。", "level": "中", "src": "aero 列 5" },
+      { "from": 13, "to": 24, "label": "第 13–24 週", "perWeek": 4, "minutes": { "min": 40, "max": 40 }, "intervalPerWeek": { "min": 1, "max": 2 }, "hr": { "lo": 55, "hi": 70 }, "text": "每週 4 次，每次 40 分鐘。1–2 次間歇。", "advance": "維持，不再往上加。", "level": "中", "src": "aero 列 6" }
+    ],
+    "interval": {
+      "src": "BODY「間歇課一次 40 分鐘」「間歇段的心率不要超過最大心率的 79%」",
+      "unit": "min",
+      "warm": 5,
+      "work": 4,
+      "easy": 2,
+      "rounds": 5,
+      "cool": 5,
+      "totalMin": 40,
+      "capPct": 79,
+      "names": { "warm": "熱身", "work": "較費力", "easy": "輕鬆", "cool": "緩和" },
+      "talk": { "warm": "用慢走或低速。", "work": "說幾個字就要換氣。", "easy": "放慢，讓呼吸回穩。", "cool": "速度再放慢。" },
+      "level": "合併建議"
+    },
+    "steadyName": "主課"
+  },
+  "pf": {
+    "src": "pf12、pfe；BODY「先排空膀胱」起的 6 個步驟、「鏡子自查」、「每天總時間約 10 分鐘內」",
+    "level": "合併建議",
+    "fastSecPerRep": 1,
+    "fastSrc": "pf12 列 3「每秒 1 下」；其他週沿用（契約假設）",
+    "find": [
+      "先排空膀胱。",
+      "躺下，膝蓋彎起來。",
+      "想像縮短陰莖，把睪丸往身體拉。",
+      "再像忍住放屁一樣，收緊肛門周圍。",
+      "收的時候吐氣，不要憋氣。",
+      "收完要完全放鬆。"
+    ],
+    "mirror": "站在鏡子前用力收。應該看到陰囊上提、陰莖內縮。",
+    "mirrorFail": "看不到，就先找骨盆底物理治療師。",
+    "cues": {
+      "hold": "吐氣，收緊往上提。",
+      "relax": "完全放鬆。",
+      "fast": "快收快放，每秒 1 下。",
+      "body": "臀部、腹部、大腿都放鬆。",
+      "breath": "不要憋氣。",
+      "rule": "放鬆時間不短於收緊時間。"
+    },
+    "limits": ["每天總時間約 10 分鐘內。", "每組結束時肌肉會累，但不會痛。", "痛就停。"],
+    "mistakes": [
+      { "mistake": "憋氣", "fix": "收的時候吐氣，或邊數數邊做。", "level": "指引，中", "src": "pfe 列 1" },
+      { "mistake": "夾臀", "fix": "臀部放鬆。輕微繃緊算正常。", "level": "指引，中", "src": "pfe 列 2" },
+      { "mistake": "用腹肌、夾大腿", "fix": "只動骨盆底，腹部和大腿放鬆。", "level": "指引，中", "src": "pfe 列 3" },
+      { "mistake": "收得太弱、沒有放鬆", "fix": "少幾下用力收就好。每下之間完全放鬆。", "level": "指引，中", "src": "pfe 列 4" },
+      { "mistake": "在小便時練", "fix": "中斷尿流只用來找肌肉，每週最多 1 次。", "level": "指引，中", "src": "pfe 列 5" },
+      { "mistake": "練完頭痛、背痛或肚子痛", "fix": "可能用錯肌肉或憋氣。先停，再找治療師。", "level": "指引，中", "src": "pfe 列 6" }
+    ],
+    "plan": [
+      { "from": 0, "to": 0, "label": "第 0 週", "posture": "鏡子前站著", "slow": null, "fast": null, "setsPerDay": null, "atLeast": false, "functional": null, "text": "只找肌肉，確認 1 次。", "src": "pf12 列 1" },
+      { "from": 1, "to": 2, "label": "第 1–2 週", "posture": "躺著膝蓋彎起，或坐著", "slow": { "hold": 5, "relax": 5, "reps": { "min": 6, "max": 6 }, "altHold": [3] }, "fast": { "reps": { "min": 10, "max": 10 }, "capOnly": true }, "setsPerDay": 3, "atLeast": true, "functional": "小便後收緊，擠出殘尿。", "text": "收 5 秒、放 5 秒，每組 6 下。也可以收 3 秒、放 3 秒。", "src": "pf12 列 2" },
+      { "from": 3, "to": 4, "label": "第 3–4 週", "posture": "躺著或坐著", "slow": { "hold": 5, "relax": 5, "reps": { "min": 10, "max": 10 }, "altHold": [] }, "fast": { "reps": { "min": 10, "max": 10 }, "capOnly": false }, "setsPerDay": 3, "atLeast": false, "functional": "走路時輕收約 50%。", "text": "收 5 秒、放 5 秒，每組 10 下。", "src": "pf12 列 3" },
+      { "from": 5, "to": 8, "label": "第 5–8 週", "posture": "躺、坐、站都練", "slow": { "hold": 8, "relax": 8, "reps": { "min": 8, "max": 12 }, "altHold": [] }, "fast": { "reps": { "min": 10, "max": 20 }, "capOnly": false }, "setsPerDay": 3, "atLeast": false, "functional": "勃起時收縮。", "text": "收 8 秒、放 8 秒，每組 8–12 下。", "src": "pf12 列 4" },
+      { "from": 9, "to": 12, "label": "第 9–12 週", "posture": "躺、坐、站輪流", "slow": { "hold": 10, "relax": 10, "reps": { "min": 10, "max": 10 }, "altHold": [] }, "fast": { "reps": { "min": 10, "max": 20 }, "capOnly": false }, "setsPerDay": 3, "atLeast": false, "functional": "想延後射精時收縮。", "text": "收 10 秒、放 10 秒，每組 10 下。", "src": "pf12 列 5" },
+      { "from": 13, "to": null, "label": "第 13 週起", "posture": "躺、坐、站輪流", "slow": { "hold": 10, "relax": 10, "reps": { "min": 10, "max": 10 }, "altHold": [] }, "fast": { "reps": { "min": 10, "max": 20 }, "capOnly": false }, "setsPerDay": 1, "atLeast": true, "functional": "想延後射精時收縮。", "text": "維持第 9–12 週的量，每天至少 1 組。", "src": "pf12 列 6" }
+    ],
+    "functional": {
+      "src": "BODY「功能性收縮是把骨盆底肌用在日常動作裡」起的 4 項",
+      "items": [
+        "走路時：輕收到約最大力的 50%。",
+        "小便後：用力收緊，擠出殘尿。",
+        "勃起時：有節奏地收縮。",
+        "快射精時：收緊骨盆底，延後射精。"
+      ]
+    }
+  },
+  "resist": {
+    "src": "resist；BODY「從第 5 週開始，每週練 2 天」起的 6 個步驟、「Borg 量表從 6 分到 20 分」",
+    "level": "合併建議",
+    "startWeek": 5,
+    "daysPerWeek": 2,
+    "coveredBy": "由健身房 4 次／週涵蓋。",
+    "role": "阻力訓練是輔助項目。",
+    "rules": [
+      "每週練 2 天，兩天不要相連。",
+      "每次做 6–8 個動作，涵蓋上肢和下肢。",
+      "先熱身 10 分鐘，最後緩和 5 分鐘。",
+      "做不到標準動作時，就降低重量。"
+    ],
+    "borg": "Borg 量表從 6 分到 20 分。中等強度約 12–13 分。",
+    "plan": [
+      { "from": 5, "to": 8, "label": "第 5–8 週", "daysPerWeek": 2, "exercises": { "min": 6, "max": 8 }, "sets": { "min": 1, "max": 2 }, "reps": { "min": 12, "max": 15 }, "intensity": "Borg 13 以下", "restMin": null, "gapHours": null, "text": "每週 2 天，1–2 組，每組 12–15 下。", "src": "resist 列 1" },
+      { "from": 9, "to": 12, "label": "第 9–12 週", "daysPerWeek": 2, "exercises": null, "sets": { "min": 2, "max": 2 }, "reps": { "min": 10, "max": 12 }, "intensity": "中等", "restMin": null, "gapHours": null, "text": "每週 2 天，2 組，每組 10–12 下。", "src": "resist 列 2" },
+      { "from": 13, "to": 24, "label": "第 13–24 週", "daysPerWeek": 2, "exercises": null, "sets": { "min": 2, "max": 3 }, "reps": { "min": 8, "max": 12 }, "intensity": "中等", "restMin": { "min": 2, "max": 3 }, "gapHours": 48, "text": "每週 2 天，2–3 組，每組 8–12 下。", "src": "resist 列 3" }
+    ]
+  },
+  "ss": {
+    "src": "stage、drill；BODY「每個階段至少練 2 週」「停－動法的步驟如下」起的 7 個步驟",
+    "pauseSec": 30,
+    "advanceSec": 600,
+    "advanceMin": 10,
+    "advanceSrc": "BODY「能連續撐 10 分鐘以上，再進下一階段」；600 秒＝10 分鐘換算",
+    "minWeeksPerStage": 2,
+    "stopsPerSession": 3,
+    "perWeek": { "min": 2, "max": 3 },
+    "evidence": "單一研究，證據低",
+    "advanceText": "最近一次連續達 10 分鐘。可以試下一階段。",
+    "precheck": "先確認勃起穩定。不穩就先處理勃起問題。",
+    "steps": [
+      "專心感覺興奮升高。",
+      "到臨界點之前，完全停下。",
+      "停約 30 秒，等射精的感覺退去。",
+      "不用等勃起消退。",
+      "再開始刺激。",
+      "重複 3 次，第 4 次才射精。",
+      "每週練 2–3 次。"
+    ],
+    "stages": [
+      { "stage": 1, "name": "自己練", "how": "用手刺激，不用潤滑。臨界點前停下，停約 30 秒。", "rounds": "停－動 3 次，第 4 次才射精。", "perWeek": { "min": 2, "max": 3 }, "advance": "能撐到 7–10 分鐘，就加潤滑。", "level": "低", "src": "stage 列 1" },
+      { "stage": 2, "name": "改刺激", "how": "放慢、放輕，再加潤滑重做。", "rounds": "停－動 3 次，第 4 次才射精。", "perWeek": { "min": 3, "max": null }, "advance": "連續 10 分鐘以上。", "level": "低", "src": "stage 列 2" },
+      { "stage": 3, "name": "伴侶的手", "how": "伴侶用手，先不潤滑，再潤滑。先約定停止訊號。", "rounds": "重複數次再射精。", "perWeek": { "min": 2, "max": 3 }, "advance": "連續 10 分鐘以上。", "level": "低", "src": "stage 列 3" },
+      { "stage": 4, "name": "插入不動", "how": "部分插入後靜止數秒，再慢慢退出。", "rounds": "重複數次再射精。", "perWeek": { "min": 2, "max": 3 }, "advance": "感覺合適才進下一步。", "level": "低", "src": "stage 列 4" },
+      { "stage": 5, "name": "慢動", "how": "快射時停止動作，等感覺下降，再慢慢開始。", "rounds": "重複數次再射精。", "perWeek": { "min": 2, "max": 3 }, "advance": "維持。", "level": "低", "src": "stage 列 5" }
+    ]
+  },
+  "quiz": {
+    "src": "題目與等級逐題對照 content.py；只考訓練與安全",
+    "chapters": [
+      {
+        "id": "measure",
+        "title": "量現況與正常範圍",
+        "handbook": "先看你在哪裡：正常比你想的短",
+        "questions": [
+          { "id": "measure-week0", "q": "第 0 週要做什麼？", "options": ["直接開始高強度運動", "不改習慣，只量現況", "先買補充品", "每天練到很累"], "answer": 1, "explain": "量完才知道先練哪一項。", "level": "合併建議", "handbook": "怎麼用這本手冊", "src": "plan 列 1；BODY「第 0 週不改任何習慣」" },
+          { "id": "measure-goal", "q": "哪一個才是練習的目標？", "options": ["越久越好", "跟別人比秒數", "能自己決定何時射精"], "answer": 2, "explain": "滿意度主要跟著控制感走。", "level": "合併建議", "handbook": "先看你在哪裡：正常比你想的短", "src": "log 列 2；BODY「歐洲 5 國的研究發現」" },
+          { "id": "measure-body", "q": "腰圍和體重多久量一次？", "options": ["每天", "每 4 週", "想到才量"], "answer": 1, "explain": "用同一台秤、同一條皮尺，每 4 週量一次。", "level": "合併建議", "handbook": "阻力訓練與減重：輔助，但要做", "src": "weight 列 5；base 列 4" }
+        ]
+      },
+      {
+        "id": "aerobic",
+        "title": "有氧",
+        "handbook": "有氧：每週 4 次，照表做 24 週",
+        "questions": [
+          { "id": "aerobic-talk", "q": "中等強度的談話測試是哪一個？", "options": ["能輕鬆唱歌", "能說話，但不能唱歌", "完全說不出話"], "answer": 1, "explain": "能說話但不能唱歌，就是中等強度。", "level": "指引，中", "handbook": "有氧：每週 4 次，照表做 24 週", "src": "inten 列 1" },
+          { "id": "aerobic-stop", "q": "運動中胸口或手臂疼痛，怎麼做？", "options": ["放慢繼續", "立刻停下，就醫", "喝水後再跑", "做完這一段再說"], "answer": 1, "explain": "胸、頸、下巴或手臂疼痛，立刻停下就醫。", "level": "指引，中", "handbook": "有氧：每週 4 次，照表做 24 週", "src": "stop 列 2" },
+          { "id": "aerobic-progress", "q": "想往上加課表，一次加幾項？", "options": ["時間、次數、強度一起加", "只加一項", "想加多少都可以"], "answer": 1, "explain": "每次只加時間、次數或強度其中一項。", "level": "合併建議", "handbook": "有氧：每週 4 次，照表做 24 週", "src": "aero 表註；BODY「每次只加一項」" }
+        ]
+      },
+      {
+        "id": "resist",
+        "title": "阻力與減重",
+        "handbook": "阻力訓練與減重：輔助，但要做",
+        "questions": [
+          { "id": "resist-role", "q": "阻力訓練在這套計畫裡的角色？", "options": ["唯一要做的事", "輔助項目", "不需要做"], "answer": 1, "explain": "它是輔助項目，搭配有氧一起做。", "level": "合併建議", "handbook": "阻力訓練與減重：輔助，但要做", "src": "resist 表註；BODY「所以本手冊把阻力訓練列為輔助」" },
+          { "id": "resist-form", "q": "做不到標準動作時，怎麼辦？", "options": ["硬撐做完", "降低重量", "加快速度", "憋氣出力"], "answer": 1, "explain": "動作做不標準，就降低重量。", "level": "合併建議", "handbook": "阻力訓練與減重：輔助，但要做", "src": "resist 表註；BODY「做不到標準動作時」" },
+          { "id": "resist-pace", "q": "減重的速度，哪一個合適？", "options": ["越快越好", "每週 0.5–1 公斤", "先斷食幾天"], "answer": 1, "explain": "每週 0.5–1 公斤，不要更快。", "level": "指引", "handbook": "阻力訓練與減重：輔助，但要做", "src": "weight 列 3" }
+        ]
+      },
+      {
+        "id": "pf",
+        "title": "骨盆底肌",
+        "handbook": "骨盆底肌：先找對肌肉，再練 12 週",
+        "questions": [
+          { "id": "pf-breath", "q": "收緊的時候，呼吸怎麼做？", "options": ["憋氣", "吐氣", "快速喘氣"], "answer": 1, "explain": "收的時候吐氣，或邊數數邊做。", "level": "指引，中", "handbook": "骨盆底肌：先找對肌肉，再練 12 週", "src": "pfe 列 1" },
+          { "id": "pf-relax", "q": "練習時，哪些部位要放鬆？", "options": ["臀部、腹部、大腿", "骨盆底肌", "全身都要用力"], "answer": 0, "explain": "只動骨盆底，臀、腹、大腿都放鬆。", "level": "指引，中", "handbook": "骨盆底肌：先找對肌肉，再練 12 週", "src": "pfe 列 2–3" },
+          { "id": "pf-mirror", "q": "鏡子裡看不到上提，怎麼辦？", "options": ["加倍用力練", "先找骨盆底物理治療師", "改成憋氣再試"], "answer": 1, "explain": "不確定有沒有收對，先找治療師確認。", "level": "指引，中", "handbook": "骨盆底肌：先找對肌肉，再練 12 週", "src": "pt 列 2" }
+        ]
+      },
+      {
+        "id": "ss",
+        "title": "延長時間",
+        "handbook": "延長時間：分 5 個階段練控制",
+        "questions": [
+          { "id": "ss-pause", "q": "停－動法每次停下，要停多久？", "options": ["不用停", "約 30 秒，等感覺退去", "等到勃起完全消退"], "answer": 1, "explain": "停約 30 秒。不用等勃起消退。", "level": "低", "handbook": "延長時間：分 5 個階段練控制", "src": "drill 表註；stage 列 1" },
+          { "id": "ss-advance", "q": "什麼時候可以進下一階段？", "options": ["練一次就換", "練滿 2 週，且能連續撐 10 分鐘以上", "隨時都可以"], "answer": 1, "explain": "這個標準只來自單一研究，證據低。", "level": "低", "handbook": "延長時間：分 5 個階段練控制", "src": "BODY「每個階段至少練 2 週」" },
+          { "id": "ss-first", "q": "開始練停－動之前，先確認什麼？", "options": ["勃起穩定", "已經很累", "剛吃飽"], "answer": 0, "explain": "勃起不穩，先處理勃起問題。", "level": "中（指引）", "handbook": "延長時間：分 5 個階段練控制", "src": "time 列 2；BODY「先確認勃起穩定」" }
+        ]
+      },
+      {
+        "id": "doctor",
+        "title": "何時就醫",
+        "handbook": "什麼時候該看醫生",
+        "questions": [
+          { "id": "doctor-duration", "q": "硬度問題持續多久，就該就醫？", "options": ["3 個月以上", "完全不用就醫", "等它自己好"], "answer": 0, "explain": "持續 3 個月以上，掛泌尿科或男性學門診。", "level": "中", "handbook": "什麼時候該看醫生", "src": "doc 列 1" },
+          { "id": "doctor-heart", "q": "同時胸悶、運動時喘、腿痠，先看哪科？", "options": ["先看心臟科", "先自己加強運動", "先買補充品"], "answer": 0, "explain": "這些情況先看心臟科。", "level": "中", "handbook": "什麼時候該看醫生", "src": "doc 列 4" },
+          { "id": "doctor-pt", "q": "骨盆底肌練滿 3 個月沒變，找誰？", "options": ["骨盆底物理治療師", "繼續自己硬練", "加倍組數"], "answer": 0, "explain": "練滿 3 個月沒變或練習會痛，找治療師。", "level": "指引，中", "handbook": "什麼時候該看醫生", "src": "doc 列 9" }
+        ]
+      }
+    ]
+  },
+  "measures": {
+    "src": "base、log、weight；BODY「EHS 有 4 級」（四級描述是本 App 的說法，不是量表原文）",
+    "ehs": {
+      "min": 1,
+      "max": 4,
+      "when": "每次性行為後打分。",
+      "goal": "往 4 分走。",
+      "levels": [
+        { "score": 1, "text": "有變大，但還不硬。" },
+        { "score": 2, "text": "有硬度，但還不夠插入。" },
+        { "score": 3, "text": "可以插入，但沒有到最硬。" },
+        { "score": 4, "text": "完全硬，而且穩定。" }
+      ]
+    },
+    "ejSec": {
+      "how": "用碼錶：插入時按下，射精時按停。",
+      "goal": "能自己決定何時射精。"
+    },
+    "body": {
+      "how": "用同一台秤、同一條皮尺。",
+      "everyWeeks": 4,
+      "waistRefCm": 90,
+      "waistText": "腰圍的健康標準：男性小於 90 公分。",
+      "level": "衛教單，低"
+    }
+  },
+  "referral": {
+    "src": "BODY「第 12 週 EHS 平均仍低於 3」；doc 列 6、列 9、列 10；BODY「不夠，就找泌尿科醫師」",
+    "week": 12,
+    "ehsBelow": 3,
+    "ejWithinMin": 1,
+    "advice": {
+      "ehs": "第 12 週後 EHS 平均仍低於 3。可以找泌尿科談談。",
+      "ej": "仍幾乎每次 1 分鐘內射精。可以找泌尿科談談。"
+    },
+    "route": "掛泌尿科或男性學門診。",
+    "desensitize": {
+      "title": "想降低敏感度",
+      "text": "找泌尿科醫師談。處方由醫師評估與開立。",
+      "handbook": "降低敏感度：產品怎麼用"
+    },
+    "others": [
+      { "when": "骨盆底肌練滿 3 個月沒變，或練習會痛。", "todo": "找骨盆底物理治療師。", "src": "doc 列 9" },
+      { "when": "停－動練習數月仍沒改善。", "todo": "找性治療師或泌尿科。", "src": "doc 列 10" }
+    ]
+  }
+}

@@ -4,6 +4,7 @@
    輸入 v4 的形狀見 js/state/v4.js 的 parseV4()（已清理過的乾淨資料）。
    對外：gameDay、weekStartOf、weekDays、levelFromXp、sessionResult、estimate1RM、summarize、pickCoachLine */
 import { dayNumber, dayNumberToStr } from '../state/time.js';
+import { vitalityXpEvents } from './vitality.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -87,7 +88,9 @@ export function nextGymLabel(seq, sessions, pick) {
   return gymLabelFor(seq, sessions, type);
 }
 
-export function summarize(v4, { rules, achievements = [], now = new Date() }) {
+/* vitality＝data/vitality.json（選填）。活力訓練只加 XP（總計、今日、等級）；連續天數、活動日、Perfect Day／Week、每週目標、成就都不看它。
+   沒傳 vitality、v4.vitality 不存在或未開啟時，輸出除了多一個 xp.by.vitality: 0 以外與原本相同。 */
+export function summarize(v4, { rules, achievements = [], now = new Date(), vitality = null }) {
   const today = gameDay(now, rules);
   const todayN = dayNumber(today);
   const H = rules.habits, B = rules.bonus;
@@ -204,6 +207,15 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
     if (e.kind === 'weeklyGoal' || e.habit === 'all') xpBy.bonus += e.xp;
     if (e.date === today) todayXp += e.xp;
   }
+  /* 活力訓練 XP：獨立於上面的逐日迴圈（那裡只在活動日推事件），所以不影響連續、Perfect Day、週目標。
+     baseLevel＝不含活力訓練 XP 的等級，只給「等級」成就用，讓成就結果與沒有活力訓練時相同。 */
+  const baseLevel = levelFromXp(total, rules);
+  const vitEvents = vitality ? vitalityXpEvents(v4.vitality, vitality, rules).filter((e) => e.date <= today) : [];
+  xpBy.vitality = 0;
+  for (const e of vitEvents) { total += e.xp; xpBy.vitality += e.xp; if (e.date === today) todayXp += e.xp; }
+  const allEvents = vitEvents.length
+    ? [...events, ...vitEvents].map((e, i) => [e, i]).sort((a, b) => (a[0].date < b[0].date ? -1 : a[0].date > b[0].date ? 1 : a[1] - b[1])).map(([e]) => e)
+    : events;
   const level = levelFromXp(total, rules);
 
   /* 5. 今天與本週 */
@@ -258,7 +270,7 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
       case 'perfectDay': progress = perfectDays.length; ok = progress >= a.n; if (ok) date = perfectDays[a.n - 1]; break;
       case 'perfectWeek': progress = perfectWeeks.length; ok = progress >= a.n; if (ok) date = weeks.get(perfectWeeks[a.n - 1])?.perfect || today; break;
       case 'pr': progress = prs.length; ok = progress >= a.n; if (ok) date = prs[a.n - 1].date; break;
-      case 'level': progress = level.lv; ok = level.lv >= a.n; break;
+      case 'level': progress = baseLevel.lv; ok = baseLevel.lv >= a.n; break;
       case 'comeback': progress = comebacks; ok = comebacks >= a.n; if (ok) date = events.filter((e) => e.kind === 'comeback')[a.n - 1]?.date || today; break;
       case 'earlyStretch': progress = earlyStretch; ok = progress >= a.n; break;
       case 'volume': progress = volumeTotal; ok = progress >= a.n; break;
@@ -270,7 +282,7 @@ export function summarize(v4, { rules, achievements = [], now = new Date() }) {
 
   return {
     today: todayS, week, weeks: [...weeks.values()].sort((a, b) => (a.start < b.start ? -1 : 1)).map((w) => ({ start: w.start, gym: w.gymCount, stretch: w.stretchDays.size, explore: w.exploreCount, perfect: !!w.perfect, days: w.days })),
-    xp: { total, by: xpBy, today: todayXp, events },
+    xp: { total, by: xpBy, today: todayXp, events: allEvents },
     level,
     streak: { current: streak, best: bestStreak, tokens, frozen: [...frozen].sort(), comebackDue, activeDates: [...activeDates].sort() },
     perfectDays, perfectWeeks,
