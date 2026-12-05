@@ -112,7 +112,8 @@ for (const rel of frontFiles) {
   }
   for (const m of text.matchAll(/https?:\/\/[^\s"'`)<>]+/g)) {
     const url = m[0];
-    if (url === 'https://www.youtube.com/shorts/' || url === 'https://i.ytimg.com/vi/') continue; // js/ui/videos.js 的前綴常數（連結只在使用者點了才開；縮圖是 <img>）
+    if (url === 'https://www.youtube.com/shorts/' || url === 'https://i.ytimg.com/vi/') continue;
+    if (rel === 'data/vitality.json' && url === 'https://claude.ai/artifact/M6iLW8jmZ1PZygCB6X7EQP') continue; // D32：活力訓練的手冊連結（只有這一個網址；使用者點了才開，App 不會自己連線） // js/ui/videos.js 的前綴常數（連結只在使用者點了才開；縮圖是 <img>）
     if (url.startsWith('http://www.w3.org/')) continue; // SVG／XML 命名空間，不是網路請求
     if (rel === MOVE_FILE && moveUrl && url === moveUrl) continue;
     fail('frontend', `${rel}:${lineOf(text, m.index)} 外部網址 ${url}`);

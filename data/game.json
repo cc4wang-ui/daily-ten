@@ -48,6 +48,17 @@
       "xp": {
         "complete": 60
       }
+    },
+    "vitality": {
+      "label": "活力訓練",
+      "_notes": "選用模組（預設關閉）。只給 XP：不算連續天數、Perfect Day、每週目標、成就。pf＝骨盆底肌當日組數達到當週每天組數；aerobic＝當日有做有氧；ss＝當日有停－動練習（一天最多一次）；measure＝該訓練週有量測；quiz＝小測驗該章全對。健康數字在 data/vitality.json。",
+      "xp": {
+        "pf": 20,
+        "aerobic": 30,
+        "ss": 20,
+        "measure": 10,
+        "quiz": 10
+      }
     }
   },
   "bonus": {

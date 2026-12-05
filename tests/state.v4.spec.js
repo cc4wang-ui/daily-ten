@@ -36,8 +36,9 @@ test.describe('預設值與舊資料', () => {
     const { v4, created } = ensureV4(getState());
     expect(created).toBe(false); // app.js 只在 created 時存檔 → 舊資料打開不寫入
     expect(v4.nutrition).toStrictEqual({ meals: {}, weights: [], entries: {} });
-    const { nutrition, ...rest } = v4;
+    const { nutrition, vitality, ...rest } = v4; // vitality（2026-12-05）同樣只補在記憶體，見 tests/state.vitality.spec.js
     expect(nutrition).toBeDefined();
+    expect(vitality).toBeDefined();
     expect(rest).toStrictEqual(before);
     expect(local.snapshot()).toStrictEqual({ [STORAGE_KEY]: raw });
     expect(parseV4(getState()).nutrition).toStrictEqual({ meals: {}, weights: [], entries: {} });
