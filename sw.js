@@ -3,7 +3,7 @@
    自動更新（D23）：新版啟用後通知每個開著的頁面。新版頁面回覆 DT_UPDATE_ACK，等閒置（不在訓練中）時自己重新載入；
    舊版頁面不認得通知，3 秒後由這裡直接重新導向同一網址，讓舊程式也能換成新版（瀏覽器不支援時就等下次開啟）。 */
 'use strict';
-const CACHE = 'daily-ten-v44';
+const CACHE = 'daily-ten-v45';
 const ACK_TIMEOUT_MS = 3000;
 const ASSETS = [
   './',
@@ -58,11 +58,21 @@ const ASSETS = [
   './js/ui/vitality-guide.js',
 ];
 
+/* 預快取：每個檔的網址加上 ?v=<版號> 再抓，存回原本的網址。
+   為什麼：cache:'reload' 只繞過瀏覽器的 HTTP 快取，繞不過 CDN。剛部署完的幾分鐘內，CDN 可能還回舊檔；
+   舊檔一旦被存進新版的快取，App 會顯示新版號卻跑舊程式，而且不會自己好（2026-12-05 v44 實際發生）。
+   加了版號的網址在 CDN 上是新的 key，一定回源站拿最新的。任何一個檔不是 200 就整個安裝失敗，下次再試。 */
+const BUST = `v=${CACHE.replace('daily-ten-', '')}`;
+async function precache() {
+  const c = await caches.open(CACHE);
+  await Promise.all(ASSETS.map(async (u) => {
+    const res = await fetch(new Request(`${u}${u.includes('?') ? '&' : '?'}${BUST}`, { cache: 'reload' }));
+    if (!res || res.status !== 200) throw new Error(`precache ${u}: ${res && res.status}`);
+    await c.put(new Request(u), res);
+  }));
+}
 self.addEventListener('install', (e) => {
-  // cache:'reload' 繞過瀏覽器 HTTP 快取，避免新版 index.html 配到舊版 module（拆成多檔後版本必須一致）
-  e.waitUntil(caches.open(CACHE)
-    .then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  e.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 /* 通知一個頁面「新版已就緒」：新版頁面回 ACK 自己處理；舊版頁面沒回應就直接重新導向 */
