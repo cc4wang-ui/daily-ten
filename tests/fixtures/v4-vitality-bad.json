@@ -1,0 +1,842 @@
+{
+  "version": 3,
+  "level": 3,
+  "xp": 396,
+  "streak": {
+    "current": 12,
+    "best": 12,
+    "lastDate": "2026-10-01"
+  },
+  "sessions": [
+    {
+      "date": "2026-08-24",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-08-25",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-08-26",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-08-27",
+      "type": "minimal",
+      "xp": 3
+    },
+    {
+      "date": "2026-08-28",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-08-30",
+      "type": "boss",
+      "xp": 20
+    },
+    {
+      "date": "2026-08-31",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-01",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-02",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-09-03",
+      "type": "rain",
+      "xp": 5
+    },
+    {
+      "date": "2026-09-04",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-05",
+      "type": "rest",
+      "xp": 5
+    },
+    {
+      "date": "2026-09-06",
+      "type": "boss",
+      "xp": 20
+    },
+    {
+      "date": "2026-09-07",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-08",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-09",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-09-12",
+      "type": "rest",
+      "xp": 5
+    },
+    {
+      "date": "2026-09-13",
+      "type": "boss",
+      "xp": 20
+    },
+    {
+      "date": "2026-09-14",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-15",
+      "type": "minimal",
+      "xp": 3
+    },
+    {
+      "date": "2026-09-16",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-09-17",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-18",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-20",
+      "type": "boss",
+      "xp": 20
+    },
+    {
+      "date": "2026-09-21",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-22",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-23",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-09-24",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-25",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-26",
+      "type": "rest",
+      "xp": 5
+    },
+    {
+      "date": "2026-09-27",
+      "type": "boss",
+      "xp": 20
+    },
+    {
+      "date": "2026-09-28",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-29",
+      "type": "full",
+      "xp": 10
+    },
+    {
+      "date": "2026-09-30",
+      "type": "cycle",
+      "xp": 15
+    },
+    {
+      "date": "2026-10-01",
+      "type": "full",
+      "xp": 10
+    }
+  ],
+  "prs": {
+    "hrp": [
+      {
+        "date": "2026-09-06",
+        "reps": 18
+      },
+      {
+        "date": "2026-09-27",
+        "reps": 21
+      }
+    ],
+    "plank": [
+      {
+        "date": "2026-09-13",
+        "sec": 95
+      }
+    ],
+    "run2mi": [
+      {
+        "date": "2026-08-30",
+        "sec": 1012
+      },
+      {
+        "date": "2026-09-20",
+        "sec": 975
+      }
+    ],
+    "pushup": [
+      {
+        "date": "2026-08-25",
+        "v": 22
+      },
+      {
+        "date": "2026-09-22",
+        "v": 26
+      }
+    ],
+    "pike": [
+      {
+        "date": "2026-08-25",
+        "v": 9
+      },
+      {
+        "date": "2026-09-22",
+        "v": 11
+      }
+    ],
+    "sideplank": [
+      {
+        "date": "2026-08-25",
+        "v": 40
+      },
+      {
+        "date": "2026-09-22",
+        "v": 52
+      }
+    ]
+  },
+  "body": {
+    "weight": [
+      {
+        "date": "2026-09-15",
+        "v": 68
+      },
+      {
+        "date": "2026-09-16",
+        "v": 68.2
+      },
+      {
+        "date": "2026-09-17",
+        "v": 67.9
+      },
+      {
+        "date": "2026-09-18",
+        "v": 68.4
+      },
+      {
+        "date": "2026-09-19",
+        "v": 68.3
+      },
+      {
+        "date": "2026-09-20",
+        "v": 68.5
+      },
+      {
+        "date": "2026-09-21",
+        "v": 68.6
+      },
+      {
+        "date": "2026-09-22",
+        "v": 68.4
+      },
+      {
+        "date": "2026-09-23",
+        "v": 68.7
+      },
+      {
+        "date": "2026-09-24",
+        "v": 68.9
+      },
+      {
+        "date": "2026-09-25",
+        "v": 68.8
+      },
+      {
+        "date": "2026-09-26",
+        "v": 69
+      },
+      {
+        "date": "2026-09-27",
+        "v": 69.1
+      },
+      {
+        "date": "2026-09-28",
+        "v": 69
+      },
+      {
+        "date": "2026-10-01",
+        "v": 69.2
+      }
+    ],
+    "waist": [
+      {
+        "date": "2026-09-01",
+        "v": 79
+      },
+      {
+        "date": "2026-09-22",
+        "v": 78.5
+      }
+    ],
+    "arm": [
+      {
+        "date": "2026-09-01",
+        "v": 31.5
+      },
+      {
+        "date": "2026-09-22",
+        "v": 32
+      }
+    ],
+    "shoulder": [
+      {
+        "date": "2026-09-01",
+        "v": 112
+      },
+      {
+        "date": "2026-09-22",
+        "v": 113.5
+      }
+    ],
+    "thigh": [
+      {
+        "date": "2026-09-22",
+        "v": 55
+      }
+    ],
+    "rhr": [
+      {
+        "date": "2026-09-20",
+        "v": 58
+      },
+      {
+        "date": "2026-09-22",
+        "v": 60
+      },
+      {
+        "date": "2026-09-24",
+        "v": 57
+      },
+      {
+        "date": "2026-09-26",
+        "v": 59
+      },
+      {
+        "date": "2026-09-28",
+        "v": 58
+      }
+    ],
+    "sleep": [
+      {
+        "date": "2026-09-12",
+        "v": 30
+      },
+      {
+        "date": "2026-09-13",
+        "v": 7.5
+      },
+      {
+        "date": "2026-09-20",
+        "v": 6.5
+      },
+      {
+        "date": "2026-09-27",
+        "v": 8
+      }
+    ]
+  },
+  "profile": {
+    "heightCm": null,
+    "age": null
+  },
+  "settings": {
+    "voice": true,
+    "beep": false,
+    "band": false,
+    "bedtime": "23:00",
+    "wakeTime": "07:00",
+    "windowMin": 30,
+    "phoneDownMin": 30
+  },
+  "habits": {
+    "sleep": {
+      "log": []
+    },
+    "explore": {
+      "items": [
+        {
+          "id": "dj",
+          "name": "DJ",
+          "minimalAction": "練 1 個 transition",
+          "createdAt": "2026-09-28T07:30:00+09:00",
+          "status": "trying"
+        }
+      ],
+      "log": []
+    }
+  },
+  "goals": {
+    "identity": "我是獨立、自律、持續成長的人。",
+    "weekly": [],
+    "season": []
+  },
+  "phase": {
+    "current": "P1",
+    "startedAt": null,
+    "history": []
+  },
+  "game": {
+    "xp": {
+      "move": 396,
+      "sleep": 0,
+      "explore": 0,
+      "total": 396
+    },
+    "level": null,
+    "streaks": {
+      "train": {
+        "current": 12,
+        "best": 12,
+        "lastDate": "2026-10-01"
+      },
+      "life": {
+        "current": 12,
+        "best": 12,
+        "lastDate": "2026-10-01"
+      }
+    },
+    "freezeTokens": 0,
+    "achievements": {},
+    "perfectDays": []
+  },
+  "meta": {
+    "lastBackupAt": "2026-09-30T21:15:00+09:00"
+  },
+  "v4": {
+    "version": 1,
+    "settings": {
+      "identity": "我是獨立、自律、持續成長的人。",
+      "gymDays": [
+        1,
+        3,
+        5,
+        6
+      ],
+      "sound": false
+    },
+    "gym": {
+      "sessions": [],
+      "draft": null,
+      "swaps": {}
+    },
+    "stretch": {
+      "log": [
+        {
+          "date": "2026-11-17",
+          "variant": "full",
+          "at": "2026-11-17T07:30:00+09:00",
+          "seconds": 900
+        },
+        {
+          "date": "2026-11-18",
+          "variant": "short",
+          "at": "2026-11-18T07:40:00+09:00",
+          "seconds": 300
+        }
+      ],
+      "swaps": {}
+    },
+    "explore": {
+      "current": null,
+      "log": [],
+      "skipped": []
+    },
+    "pauses": [],
+    "nutrition": {
+      "meals": {
+        "2026-11-19": [
+          "breakfast",
+          "dinner"
+        ],
+        "2026-11-20": [
+          "breakfast"
+        ]
+      },
+      "weights": [
+        {
+          "date": "2026-11-19",
+          "kg": 86.5,
+          "at": "2026-11-19T07:05:00+09:00"
+        },
+        {
+          "date": "2026-11-20",
+          "kg": 86.7,
+          "at": "2026-11-20T07:02:00+09:00"
+        }
+      ],
+      "entries": {
+        "2026-11-19": [
+          {
+            "id": "e-mi5x2k00-0",
+            "at": "2026-11-19T12:40:00+09:00",
+            "slot": "lunch",
+            "name": "雞肉沙拉碗",
+            "kcal": 405,
+            "proteinG": 38,
+            "fatG": 14,
+            "carbG": 30,
+            "source": "photo"
+          }
+        ],
+        "2026-11-20": [
+          {
+            "id": "e-mi7cjq00-0",
+            "at": "2026-11-20T12:35:00+09:00",
+            "slot": "lunch",
+            "name": "牛肉麵",
+            "kcal": 650,
+            "proteinG": 32,
+            "fatG": 20,
+            "carbG": 80,
+            "source": "photo"
+          },
+          {
+            "id": "e-mi7h9a00-1",
+            "at": "2026-11-20T15:10:00+09:00",
+            "slot": null,
+            "name": "拿鐵",
+            "kcal": 180,
+            "proteinG": null,
+            "fatG": null,
+            "carbG": null,
+            "source": "manual"
+          },
+          {
+            "id": "e-mi7p3c00-2",
+            "at": "2026-11-20T19:20:00+09:00",
+            "slot": "dinner",
+            "name": "便當（排骨）",
+            "kcal": 820,
+            "proteinG": 35,
+            "fatG": 30,
+            "carbG": 95,
+            "source": "manual"
+          }
+        ]
+      }
+    },
+    "seen": {
+      "level": 1,
+      "perfectDay": null,
+      "perfectWeek": null,
+      "achievements": []
+    },
+    "vitality": {
+      "enabled": "yes",
+      "showOnHome": 0,
+      "showSs": false,
+      "note": "不認得的欄位",
+      "safety": {
+        "passedAt": "yesterday",
+        "pelvicFlag": false
+      },
+      "baseline": {
+        "age": 17,
+        "startDate": "2026-12-01"
+      },
+      "measures": [
+        "x",
+        null,
+        [],
+        {
+          "date": "2026-02-30",
+          "ehs": 3,
+          "ejSec": 120,
+          "waistCm": 90,
+          "weightKg": 80,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        {
+          "date": "2026-12-08",
+          "ehs": 3,
+          "ejSec": 300,
+          "waistCm": 90,
+          "weightKg": 80,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        {
+          "date": "2026-12-01",
+          "ehs": 5,
+          "ejSec": 0,
+          "waistCm": 39.9,
+          "weightKg": 401,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        {
+          "date": "2026-12-15",
+          "ehs": "3",
+          "ejSec": 7201,
+          "waistCm": 200,
+          "weightKg": 20,
+          "at": "bad",
+          "photo": "data:image/jpeg;base64,AAAA"
+        },
+        {
+          "date": "2026-12-08",
+          "ehs": 4,
+          "ejSec": 1.5,
+          "waistCm": 40,
+          "weightKg": 400,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        {
+          "date": "2026-11-24",
+          "ehs": 1,
+          "ejSec": 7200
+        },
+        {
+          "ehs": 2
+        }
+      ],
+      "days": {
+        "20261208": {
+          "pf": 1,
+          "aerobicMin": 0,
+          "aerobicKind": null
+        },
+        "2026-12-01": {
+          "pf": 3,
+          "aerobicMin": 30,
+          "aerobicKind": "steady"
+        },
+        "2026-12-02": {
+          "pf": 11,
+          "aerobicMin": 301,
+          "aerobicKind": "interval"
+        },
+        "2026-12-03": {
+          "pf": 0,
+          "aerobicMin": 0,
+          "aerobicKind": null
+        },
+        "2026-12-04": {
+          "pf": "2",
+          "aerobicMin": 40,
+          "aerobicKind": "sprint",
+          "extra": 1
+        },
+        "2026-12-05": {
+          "pf": 10,
+          "aerobicMin": 0,
+          "aerobicKind": "interval"
+        },
+        "2026-12-06": "x",
+        "2026-12-07": {
+          "pf": 2.5,
+          "aerobicMin": -1
+        },
+        "2026-13-01": {
+          "pf": 1,
+          "aerobicMin": 0,
+          "aerobicKind": null
+        },
+        "2026-12-09": {
+          "pf": 0,
+          "aerobicMin": 300,
+          "aerobicKind": "interval"
+        },
+        "2026-12-10": [],
+        "2026-12-11": {
+          "aerobicMin": 20
+        }
+      },
+      "ss": {
+        "stage": 6,
+        "sessions": [
+          null,
+          "x",
+          {
+            "date": "2026-12-09",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s1",
+            "date": "2026-12-09",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s1",
+            "date": "2026-12-10",
+            "stage": 2,
+            "stops": 9,
+            "seconds": 99,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s2",
+            "date": "2026-12-09",
+            "stage": 0,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s3",
+            "date": "2026-12-09",
+            "stage": 1,
+            "stops": 51,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s4",
+            "date": "2026-12-09",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 7201,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s5",
+            "date": "2026-02-30",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s6",
+            "date": "2026-12-10",
+            "stage": 5,
+            "stops": 0,
+            "seconds": 0,
+            "at": "bad",
+            "note": "x"
+          },
+          {
+            "id": 7,
+            "date": "2026-12-10",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s8",
+            "date": "2026-12-11",
+            "stage": 1,
+            "stops": 50,
+            "seconds": 7200,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s9",
+            "date": "2026-12-11",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 12.5,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "s10",
+            "date": "2026-12-11",
+            "stage": "1",
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          },
+          {
+            "id": "",
+            "date": "2026-12-11",
+            "stage": 1,
+            "stops": 4,
+            "seconds": 420,
+            "at": "2026-12-08T07:20:00+09:00"
+          }
+        ]
+      },
+      "quiz": {
+        "ch1": {
+          "correct": 3,
+          "total": 3,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        "ch2": {
+          "correct": 4,
+          "total": 3,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        "ch3": "x",
+        "ch4": {
+          "correct": 0,
+          "total": 3,
+          "at": "bad",
+          "answers": [
+            1,
+            2,
+            3
+          ]
+        },
+        "ch5": {
+          "correct": 1.5,
+          "total": 3,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        "ch6": {
+          "correct": 0,
+          "total": 0,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        "": {
+          "correct": 1,
+          "total": 3,
+          "at": "2026-12-08T07:20:00+09:00"
+        },
+        "ch7": null
+      }
+    }
+  }
+}

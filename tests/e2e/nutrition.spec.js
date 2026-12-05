@@ -191,6 +191,7 @@ test('舊資料（v4 沒有營養欄、以及更舊的 v3）：開啟正常、�
   expect(v4.nutrition).toEqual({ meals: {}, weights: [], entries: {} });
   const rest = { ...v4 };
   delete rest.nutrition;
+  delete rest.vitality; /* 2026-12-05：ensureV4 也會在記憶體補 vitality 預設（D32） */
   expect(rest).toEqual(before);
   await expect(page.locator('#nut-home-sum')).toHaveText('0 / 3,400 kcal · 0/5 餐');
   /* 只開 App 不寫入（沿用既有慣例）；第一次打勾後才存，原有欄位照舊 */

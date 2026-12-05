@@ -18,6 +18,14 @@
                              proteinG|fatG: 整數 0–500|null, carbG: 整數 0–1000|null, source: 'photo'|'manual' } ] }
                            （實際吃的，2026-11-20 D30；每天最多 20 筆；只存文字與數字，照片不進 state） }
                  （舊資料沒有 nutrition 或 entries → fillMissing 補空值，只改記憶體；容器版本不升）,
+     vitality: { enabled: false, showOnHome: true, showSs: true（活力訓練，2026-12-05；預設關閉。契約 runs/vitality-training/contract.md）,
+                 safety: null | { passedAt: ISO, pelvicFlag: boolean }（pelvicFlag＝只鎖骨盆底肌與停－動）,
+                 baseline: null | { age: 整數 18–99, startDate: 'YYYY-MM-DD' },
+                 measures: [ { date, ehs: 整數 1–4|null, ejSec: 整數 1–7200|null, waistCm: 40–200|null, weightKg: 20–400|null, at: ISO } ]（一天一筆，重記覆蓋，依日期排序）,
+                 days: { 'YYYY-MM-DD'（遊戲日）: { pf: 整數 0–10, aerobicMin: 整數 0–300, aerobicKind: 'steady'|'interval'|null } },
+                 ss: { stage: 1–5, sessions: [ { id, date, stage: 1–5, stops: 整數 0–50, seconds: 整數 0–7200, at: ISO } ] }（讀取時最多帶出最後 2000 筆）,
+                 quiz: { 章 id: { correct: 整數, total: 整數, at: ISO } } }
+               （舊資料沒有 vitality → fillMissing 補預設值，只改記憶體；容器版本不升）,
      seen: { level, perfectDay, perfectWeek, achievements: [ids] }
    }
    第一次載入（state.v4 不存在）時由 ensureV4 建立，並把舊 Phase 0／1 的紀錄搬進來（冪等：只在 v4 不存在時做）：
@@ -41,8 +49,13 @@ export function defaultV4() {
     explore: { current: null, log: [], skipped: [] },
     pauses: [],
     nutrition: { meals: {}, weights: [], entries: {} },
+    vitality: defaultVitality(),
     seen: { level: null, perfectDay: null, perfectWeek: null, achievements: [] }
   };
+}
+
+export function defaultVitality() {
+  return { enabled: false, showOnHome: true, showSs: true, safety: null, baseline: null, measures: [], days: {}, ss: { stage: 1, sessions: [] }, quiz: {} };
 }
 
 /* 從舊 Phase 0／1 搬資料；回傳搬了幾筆（給交付報告） */
@@ -113,6 +126,22 @@ function fillMissing(v4) {
   if (!isObj(v4.nutrition.entries)) v4.nutrition.entries = {};
   if (!isObj(v4.seen)) v4.seen = d.seen;
   if (!Array.isArray(v4.seen.achievements)) v4.seen.achievements = [];
+  fillVitality(v4);
+}
+/* 活力訓練的補缺（寫入函式只需要這一段，不依賴 v4 其他欄位） */
+function fillVitality(v4) {
+  const d = defaultVitality();
+  if (!isObj(v4.vitality)) v4.vitality = d;
+  const vit = v4.vitality;
+  for (const k of ['enabled', 'showOnHome', 'showSs']) if (typeof vit[k] !== 'boolean') vit[k] = d[k];
+  if (!('safety' in vit)) vit.safety = null;
+  if (!('baseline' in vit)) vit.baseline = null;
+  if (!Array.isArray(vit.measures)) vit.measures = [];
+  if (!isObj(vit.days)) vit.days = {};
+  if (!isObj(vit.ss)) vit.ss = d.ss;
+  if (!Array.isArray(vit.ss.sessions)) vit.ss.sessions = [];
+  if (!('stage' in vit.ss)) vit.ss.stage = 1;
+  if (!isObj(vit.quiz)) vit.quiz = {};
 }
 
 /* ---------- 清理後的副本（引擎用） ---------- */
@@ -148,6 +177,7 @@ export function parseV4(state) {
     explore: { current, log: exploreLog, skipped: Array.isArray(raw.explore?.skipped) ? raw.explore.skipped.filter((x) => typeof x === 'string') : [] },
     pauses,
     nutrition: parseNutrition(raw.nutrition),
+    vitality: parseVitality(raw.vitality),
     seen: { level: Number.isInteger(seen.level) ? seen.level : null, perfectDay: isValidDateStr(seen.perfectDay) ? seen.perfectDay : null, perfectWeek: isValidDateStr(seen.perfectWeek) ? seen.perfectWeek : null, achievements: Array.isArray(seen.achievements) ? seen.achievements.filter((x) => typeof x === 'string') : [] }
   };
 }
@@ -202,7 +232,186 @@ export function parseNutrition(raw) {
   return { meals, weights, entries };
 }
 
+/* 活力訓練：壞資料過濾、不丟例外；不改動傳入資料。範圍只有契約列的那些（VITALITY_LIMITS）。
+   開關：enabled 只有 true 才算開；showOnHome／showSs 只有 false 才算關。
+   safety：passedAt 不是含 offset 的 ISO，或 pelvicFlag 不是布林 → null（保守：重做安全檢查，不猜成「沒有骨盆問題」）。
+   baseline：age 或 startDate 任一不合格 → 整個 null。
+   measures：日期不是真實的 YYYY-MM-DD → 丟掉；各欄不合格 → null（不猜、不四捨五入）；四欄都是 null → 丟掉；同一天取最後一筆；依日期排序。
+   days：日期不對 → 丟掉；pf／aerobicMin 不合格 → 0；aerobicMin 是 0 → aerobicKind null；三欄都是 0／null → 不帶出。
+   ss：stage 不合格 → 1；sessions 任一欄不合格 → 整筆丟掉（at 例外：不合格 → null）；id 重複只留第一筆；最多帶出最後 2000 筆。
+   quiz：章 id 要是 1–40 字的字串；correct／total 要是整數且 0 ≤ correct ≤ total、1 ≤ total ≤ 100，否則丟掉。
+   不認得的欄位一律不帶出。 */
+export const VITALITY_LIMITS = Object.freeze({ age: [18, 99], ehs: [1, 4], ejSec: [1, 7200], waistCm: [40, 200], weightKg: [20, 400], pf: [0, 10], aerobicMin: [0, 300], stage: [1, 5], stops: [0, 50], seconds: [0, 7200], maxSessions: 2000, maxMeasures: 5000, quizTotal: [1, 100], idMax: 80, chapterIdMax: 40 });
+const VL = VITALITY_LIMITS;
+const intIn = (v, [min, max]) => Number.isInteger(v) && v >= min && v <= max;
+const numIn = (v, [min, max]) => fin(v) && v >= min && v <= max;
+const aerobicKind = (v) => (v === 'steady' || v === 'interval' ? v : null);
+const chapterIdOk = (v) => typeof v === 'string' && v.length > 0 && v.length <= VL.chapterIdMax && v !== '__proto__';
+function cleanMeasure(m) {
+  if (!isObj(m) || !isValidDateStr(m.date)) return null;
+  const out = { date: m.date, ehs: intIn(m.ehs, VL.ehs) ? m.ehs : null, ejSec: intIn(m.ejSec, VL.ejSec) ? m.ejSec : null, waistCm: numIn(m.waistCm, VL.waistCm) ? m.waistCm : null, weightKg: numIn(m.weightKg, VL.weightKg) ? m.weightKg : null, at: isIsoWithOffset(m.at) ? m.at : null };
+  return out.ehs === null && out.ejSec === null && out.waistCm === null && out.weightKg === null ? null : out;
+}
+function cleanVitalityDay(d) {
+  const aerobicMin = isObj(d) && intIn(d.aerobicMin, VL.aerobicMin) ? d.aerobicMin : 0;
+  return { pf: isObj(d) && intIn(d.pf, VL.pf) ? d.pf : 0, aerobicMin, aerobicKind: aerobicMin > 0 ? aerobicKind(d.aerobicKind) : null };
+}
+function cleanSs(s) {
+  if (!isObj(s) || typeof s.id !== 'string' || !s.id || s.id.length > VL.idMax || !isValidDateStr(s.date)) return null;
+  if (!intIn(s.stage, VL.stage) || !intIn(s.stops, VL.stops) || !intIn(s.seconds, VL.seconds)) return null;
+  return { id: s.id, date: s.date, stage: s.stage, stops: s.stops, seconds: s.seconds, at: isIsoWithOffset(s.at) ? s.at : null };
+}
+function cleanQuiz(q) {
+  if (!isObj(q) || !intIn(q.total, VL.quizTotal) || !intIn(q.correct, [0, q.total])) return null;
+  return { correct: q.correct, total: q.total, at: isIsoWithOffset(q.at) ? q.at : null };
+}
+export function parseVitality(raw) {
+  const r = isObj(raw) ? raw : {};
+  const safety = isObj(r.safety) && isIsoWithOffset(r.safety.passedAt) && typeof r.safety.pelvicFlag === 'boolean' ? { passedAt: r.safety.passedAt, pelvicFlag: r.safety.pelvicFlag } : null;
+  const baseline = isObj(r.baseline) && intIn(r.baseline.age, VL.age) && isValidDateStr(r.baseline.startDate) ? { age: r.baseline.age, startDate: r.baseline.startDate } : null;
+  const byDate = new Map();
+  for (const m of Array.isArray(r.measures) ? r.measures : []) {
+    const c = cleanMeasure(m);
+    if (c) byDate.set(c.date, c);
+  }
+  const measures = [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-VL.maxMeasures);
+  const days = {};
+  if (isObj(r.days)) {
+    for (const [date, d] of Object.entries(r.days)) {
+      if (!isValidDateStr(date)) continue;
+      const c = cleanVitalityDay(d);
+      if (c.pf > 0 || c.aerobicMin > 0) days[date] = c;
+    }
+  }
+  const seenIds = new Set();
+  const sessions = [];
+  for (const s of Array.isArray(r.ss?.sessions) ? r.ss.sessions : []) {
+    const c = cleanSs(s);
+    if (!c || seenIds.has(c.id)) continue;
+    seenIds.add(c.id);
+    sessions.push(c);
+  }
+  const quiz = {};
+  if (isObj(r.quiz)) {
+    for (const [id, q] of Object.entries(r.quiz)) {
+      const c = chapterIdOk(id) ? cleanQuiz(q) : null;
+      if (c) quiz[id] = c;
+    }
+  }
+  return { enabled: r.enabled === true, showOnHome: r.showOnHome !== false, showSs: r.showSs !== false, safety, baseline, measures, days,
+    ss: { stage: intIn(r.ss?.stage, VL.stage) ? r.ss.stage : 1, sessions: sessions.slice(-VL.maxSessions) }, quiz };
+}
+
 /* ---------- 寫入（只改記憶體中的 state.v4；呼叫端 saveState） ---------- */
+/* 活力訓練的寫入：不合格的輸入一律不寫（state 逐字不變），回 false／null。範圍＝VITALITY_LIMITS；整數欄位不四捨五入（給小數就是不合格）。 */
+const when = (now) => (now instanceof Date && Number.isFinite(now.getTime()) ? now : new Date());
+/* 開關：只收布林；有任何一個給了不是布林的值 → 全部不寫、回 false；三個都沒給 → false */
+export function setVitalityFlags(v4, opts) {
+  const { enabled, showOnHome, showSs } = isObj(opts) ? opts : {};
+  const given = Object.entries({ enabled, showOnHome, showSs }).filter(([, v]) => v !== undefined);
+  if (!isObj(v4) || !given.length || given.some(([, v]) => typeof v !== 'boolean')) return false;
+  fillVitality(v4);
+  for (const [k, v] of given) v4.vitality[k] = v;
+  return true;
+}
+/* 安全檢查：passed=false → safety=null（回 true）；passed=true 時 pelvicFlag 必須是布林（不猜） */
+export function setVitalitySafety(v4, opts) {
+  const { passed, pelvicFlag, now } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || typeof passed !== 'boolean' || (passed && typeof pelvicFlag !== 'boolean')) return false;
+  fillVitality(v4);
+  v4.vitality.safety = passed ? { passedAt: isoLocal(when(now)), pelvicFlag } : null;
+  return true;
+}
+export function setVitalityBaseline(v4, opts) {
+  const { age, startDate } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || !intIn(age, VL.age) || !isValidDateStr(startDate)) return false;
+  fillVitality(v4);
+  v4.vitality.baseline = { age, startDate };
+  return true;
+}
+/* 量測：一天一筆，重記整筆覆蓋；回傳寫入的那筆（副本）。沒給或 null 的欄位存 null；
+   有給但不合格（超出範圍、型別不對、ehs／ejSec 不是整數）、日期不對、四欄都是 null → 回 null、不寫 */
+export function upsertVitalityMeasure(v4, opts) {
+  const { date, ehs = null, ejSec = null, waistCm = null, weightKg = null, now } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || !isValidDateStr(date)) return null;
+  const ok = (v, range, check) => v === null || check(v, range);
+  if (!ok(ehs, VL.ehs, intIn) || !ok(ejSec, VL.ejSec, intIn) || !ok(waistCm, VL.waistCm, numIn) || !ok(weightKg, VL.weightKg, numIn)) return null;
+  if (ehs === null && ejSec === null && waistCm === null && weightKg === null) return null;
+  fillVitality(v4);
+  const entry = { date, ehs, ejSec, waistCm, weightKg, at: isoLocal(when(now)) };
+  v4.vitality.measures = v4.vitality.measures.filter((m) => !(isObj(m) && m.date === date));
+  v4.vitality.measures.push(entry);
+  v4.vitality.measures.sort((a, b) => (String(a?.date) < String(b?.date) ? -1 : 1));
+  return { ...entry };
+}
+/* 量測：刪掉那一天，回傳是否刪到 */
+export function removeVitalityMeasure(v4, date) {
+  if (!isObj(v4) || typeof date !== 'string') return false;
+  fillVitality(v4);
+  const rest = v4.vitality.measures.filter((m) => !(isObj(m) && m.date === date));
+  if (rest.length === v4.vitality.measures.length) return false;
+  v4.vitality.measures = rest;
+  return true;
+}
+function writeVitalityDay(v4, date, patch) {
+  fillVitality(v4);
+  const next = { ...cleanVitalityDay(v4.vitality.days[date]), ...patch };
+  if (next.pf > 0 || next.aerobicMin > 0) v4.vitality.days[date] = next; else delete v4.vitality.days[date];
+  return true;
+}
+/* 骨盆底肌：設定當天做完的組數（0–10 的整數；0＝清掉）。當天沒有任何紀錄時拿掉那個日期 */
+export function setVitalityPf(v4, date, n) {
+  if (!isObj(v4) || !isValidDateStr(date) || !intIn(n, VL.pf)) return false;
+  return writeVitalityDay(v4, date, { pf: n });
+}
+/* 有氧：設定當天的分鐘數（0–300 的整數）與種類。minutes=0 → 清掉（kind 不看）；minutes>0 時 kind 要是 'steady'｜'interval'｜null（沒給＝null） */
+export function setVitalityAerobic(v4, date, opts) {
+  const { minutes, kind = null } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || !isValidDateStr(date) || !intIn(minutes, VL.aerobicMin)) return false;
+  if (minutes === 0) return writeVitalityDay(v4, date, { aerobicMin: 0, aerobicKind: null });
+  if (kind !== null && aerobicKind(kind) === null) return false;
+  return writeVitalityDay(v4, date, { aerobicMin: minutes, aerobicKind: kind });
+}
+/* 停－動：加一筆，回傳 id（`ss-{時間 base36}-{序號}`，同一個 now 連加也不重複；可決定性測試）。不合格 → 回 null、不寫。
+   不改 ss.stage（由 setVitalitySsStage 決定）。這裡不刪舊紀錄；超過 2000 筆時 parseVitality 只帶出最後 2000 筆 */
+export function addVitalitySs(v4, opts) {
+  const { date, stage, stops, seconds, now } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || !isValidDateStr(date) || !intIn(stage, VL.stage) || !intIn(stops, VL.stops) || !intIn(seconds, VL.seconds)) return null;
+  fillVitality(v4);
+  const list = v4.vitality.ss.sessions;
+  const ids = new Set(list.filter(isObj).map((s) => s.id));
+  const base = `ss-${when(now).getTime().toString(36)}`;
+  let n = 0;
+  let id = `${base}-${n}`;
+  while (ids.has(id)) { n += 1; id = `${base}-${n}`; }
+  list.push({ id, date, stage, stops, seconds, at: isoLocal(when(now)) });
+  return id;
+}
+/* 停－動：刪一筆，回傳是否刪到 */
+export function removeVitalitySs(v4, id) {
+  if (!isObj(v4) || typeof id !== 'string' || !id) return false;
+  fillVitality(v4);
+  const rest = v4.vitality.ss.sessions.filter((s) => !(isObj(s) && s.id === id));
+  if (rest.length === v4.vitality.ss.sessions.length) return false;
+  v4.vitality.ss.sessions = rest;
+  return true;
+}
+export function setVitalitySsStage(v4, n) {
+  if (!isObj(v4) || !intIn(n, VL.stage)) return false;
+  fillVitality(v4);
+  v4.vitality.ss.stage = n;
+  return true;
+}
+/* 小測驗：記這一章的結果（每章一筆，重考覆蓋）。已經有全對的紀錄時，較差的結果不覆蓋（保留第一次全對與它的時間；仍回 true） */
+export function setVitalityQuiz(v4, chapterId, opts) {
+  const { correct, total, now } = isObj(opts) ? opts : {};
+  if (!isObj(v4) || !chapterIdOk(chapterId) || !intIn(total, VL.quizTotal) || !intIn(correct, [0, total])) return false;
+  fillVitality(v4);
+  const prev = Object.hasOwn(v4.vitality.quiz, chapterId) ? cleanQuiz(v4.vitality.quiz[chapterId]) : null;
+  if (prev && prev.correct === prev.total) return true;
+  v4.vitality.quiz[chapterId] = { correct, total, at: isoLocal(when(now)) };
+  return true;
+}
 /* 營養打勾：1 次點擊切換；回傳切換後是否已打勾 */
 export function toggleMeal(v4, date, mealId) {
   fillMissing(v4);

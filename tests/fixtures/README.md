@@ -98,7 +98,7 @@ e2e 時間點：2026-10-05T20:00+09:00（已恢復、已慶祝、無升級卡）
 
 ## 4. 其他檔案
 - `harness.html`：`tests/state.browser.spec.js` 用的同源空白頁（在頁面內 `import('/js/state/*.js')`），不是 App 畫面，也不是 fixture。
-- `v4-no-nutrition.json`：`v3.json` 加上營養工具卡（2026-11-19）之前的 `state.v4`（沒有 `nutrition` 欄；伸展 2 筆、健身房日 一三五六、提示音關）。預期：開啟正常、沒有錯誤卡、`v4.nutrition = { meals: {}, weights: [], entries: {} }`（2026-11-20 起多 `entries`，只補在記憶體、不寫入）、原有 v4 欄位不變（`tests/e2e/nutrition.spec.js`、`tests/nutrition.test.mjs`、`tests/state.v4.spec.js`）。
+- `v4-no-nutrition.json`：`v3.json` 加上營養工具卡（2026-11-19）之前的 `state.v4`（沒有 `nutrition` 欄，也沒有 2026-12-05 的 `vitality` 欄，見第 6 節；伸展 2 筆、健身房日 一三五六、提示音關）。預期：開啟正常、沒有錯誤卡、`v4.nutrition = { meals: {}, weights: [], entries: {} }`（2026-11-20 起多 `entries`，只補在記憶體、不寫入）、原有 v4 欄位不變（`tests/e2e/nutrition.spec.js`、`tests/nutrition.test.mjs`、`tests/state.v4.spec.js`）。
 
 ## 5. 實際吃的（`v4.nutrition.entries`，D30，2026-11-20）
 
@@ -118,3 +118,36 @@ e2e 時間點：2026-10-05T20:00+09:00（已恢復、已慶祝、無升級卡）
 - 舊資料（沒有 `nutrition` 或沒有 `entries`）：`ensureV4` 只在記憶體補 `entries: {}`，`created` 是 `false`，開 App 不寫入。
 - 匯入：這三個檔案 `parseImport` 都回 `ok: true`（容器不驗 `v4`）；差異摘要目前沒有營養的列。
 
+
+## 6. 活力訓練（`v4.vitality`，2026-12-05）
+
+契約：`runs/vitality-training/contract.md`〈介面 → state.v4.vitality〉。容器版本不升（仍是 v3，`v4.version` 仍是 1）；容器的載入、備份、匯入都不認得 `state.v4`，原樣保留，清理在讀取時由 `parseVitality` 做。兩個檔案都是 `v4-entries.json` 加上 `v4.vitality`，內容全是假資料（不是任何人的真實數值）；預期值由 `tests/state.vitality.spec.js` 驗證。
+
+預設值（模組關閉）：`{ enabled: false, showOnHome: true, showSs: true, safety: null, baseline: null, measures: [], days: {}, ss: { stage: 1, sessions: [] }, quiz: {} }`。
+沒有 `vitality` 的舊資料（`v4-no-nutrition.json`、`v4-entries*.json`）：`ensureV4` 只在記憶體補上面的預設值，`created` 是 `false`，開 App 不寫入，其他 v4 欄位不變。⚠️ 所以「開啟後的 v4 與檔案相同」這類比對要先拿掉 `vitality`（與 `nutrition` 相同）。
+
+| Fixture | 內容 | 預期 |
+|---|---|---|
+| `v4-vitality.json` | 好資料。模組開啟、`showSs: false`；安全檢查通過（`pelvicFlag: false`）；基線 40 歲、開始日 12-01；量測 3 筆（12-01 四欄都有、12-08 與 12-15 各有 null 欄）；`days` 4 天（含只有骨盆底肌、只有有氧、上限值 `pf: 10`／`aerobicMin: 300`／種類 null）；停－動 `stage: 2`、3 筆（含 `stops: 0, seconds: 0`）；小測驗 `ch1` 3/3、`ch2` 1/3 | 載入 `ok`、不寫入；`parseV4(state).vitality` 與檔案內容完全相同；`ensureV4` 不改任何東西；備份 → 匯入 → 套用 → 重新載入後 vitality 逐欄相同 |
+| `v4-vitality-bad.json` | 壞資料。`enabled: "yes"`、`showOnHome: 0`、多出的 `note` 欄；`safety.passedAt: "yesterday"`；`baseline.age: 17`；量測 10 個項目（字串、null、陣列、`2026-02-30`、沒有日期、同一天兩筆、全部超出範圍、字串數字、小數秒數、多出的 `photo` 欄、`at: "bad"`、缺欄位）；`days` 12 天（超出範圍、全 0、字串、陣列、小數、負數、不是日期的 key、0 分鐘卻有種類、不認得的種類、缺欄位）；停－動 `stage: 6`、15 個項目（null、字串、沒有 id、id 重複、id 不是字串、空 id、各欄超出範圍、小數、字串數字、不存在的日期、`at: "bad"`）；小測驗 8 章（答對數大於題數、字串、小數、題數 0、空的章 id、null） | 載入 `ok`（不出錯卡）、不寫入；讀取後：`enabled: false`、`showOnHome: true`、`showSs: false`、`safety: null`、`baseline: null`；量測剩 3 筆（11-24 `ehs 1, ejSec 7200`；12-08 取最後一筆 `ehs 4, ejSec null, waistCm 40, weightKg 400`；12-15 `ehs null, ejSec null, waistCm 200, weightKg 20, at null`）；`days` 剩 5 天（12-01 `3／30／steady`、12-04 `0／40／null`、12-05 `10／0／null`、12-09 `0／300／interval`、12-11 `0／20／null`）；停－動 `stage: 1`、剩 `s1`（第一筆）、`s6`（`at: null`）、`s8`；小測驗剩 `ch1` 3/3、`ch4` 0/3（`at: null`）；多餘欄位不帶出 |
+
+讀取規則（`parseVitality`，範圍＝`VITALITY_LIMITS`，整數欄位不四捨五入）：
+- `enabled` 只有 `true` 才算開；`showOnHome`／`showSs` 只有 `false` 才算關。
+- `safety`：`passedAt` 不是含 offset 的 ISO 或 `pelvicFlag` 不是布林 → `null`（重做安全檢查，不猜）。`baseline`：`age` 不是 18–99 的整數或 `startDate` 不是真實日期 → 整個 `null`。
+- `measures`：日期不對 → 丟掉；`ehs` 1–4 整數、`ejSec` 1–7200 整數、`waistCm` 40–200、`weightKg` 20–400，不合格的欄 → `null`；四欄都是 `null` → 丟掉；同一天取最後一筆合格的；依日期排序。
+- `days`：`pf` 0–10 整數、`aerobicMin` 0–300 整數，不合格 → 0；0 分鐘 → 種類 `null`；三欄都是 0／`null` → 不帶出。
+- `ss`：`stage` 不是 1–5 → 1；每筆要有 id（1–80 字）、真實日期、`stage` 1–5、`stops` 0–50、`seconds` 0–7200（都是整數），任一欄不合格 → 整筆丟掉（`at` 不合格 → `null`）；id 重複只留第一筆；最多帶出最後 2000 筆。
+- `quiz`：章 id 1–40 字；`total` ≥ 1、0 ≤ `correct` ≤ `total` 的整數才留。
+
+寫入規則（`js/state/v4.js`，只改記憶體，呼叫端 `saveState`；不合格的輸入不寫、state 逐字不變）：
+- `setVitalityFlags(v4, { enabled?, showOnHome?, showSs? })` → boolean。只收布林；有一個不是布林就全部不寫。
+- `setVitalitySafety(v4, { passed, pelvicFlag, now })` → boolean。`passed: false` → `safety = null`；`passed: true` 時 `pelvicFlag` 必須是布林。
+- `setVitalityBaseline(v4, { age, startDate })` → boolean。
+- `upsertVitalityMeasure(v4, { date, ehs, ejSec, waistCm, weightKg, now })` → 寫入的那筆（副本）｜`null`。沒給的欄存 `null`；整筆覆蓋（不合併）；有給但不合格、或四欄都是 `null` → 不寫。
+- `removeVitalityMeasure(v4, date)` → boolean（是否刪到）。
+- `setVitalityPf(v4, date, n)` → boolean。`n` 是當天組數（0–10）；0 且沒有有氧 → 拿掉日期。
+- `setVitalityAerobic(v4, date, { minutes, kind })` → boolean。`minutes: 0` → 清掉；`kind` 是 `'steady'`｜`'interval'`｜沒給（`null`）。
+- `addVitalitySs(v4, { date, stage, stops, seconds, now })` → id（`ss-{now 的毫秒 base36}-{序號}`，同樣的輸入得到同樣的 id）｜`null`。不改 `ss.stage`。
+- `removeVitalitySs(v4, id)` → boolean。`setVitalitySsStage(v4, n)` → boolean。
+- `setVitalityQuiz(v4, chapterId, { correct, total, now })` → boolean。每章一筆、重考覆蓋；已有全對紀錄時不被之後的結果蓋掉（保留第一次全對與它的時間）。
+- 匯入：兩個檔案 `parseImport` 都回 `ok: true`（容器不驗 `v4`）；差異摘要目前沒有活力訓練的列。
