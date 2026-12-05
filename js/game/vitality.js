@@ -241,9 +241,11 @@ export function ssAdvice(vit, data) {
   const stage = Number.isInteger(vit?.ss?.stage) ? clamp(vit.ss.stage, 1, lastStage) : 1;
   const mine = arr(vit?.ss?.sessions).filter((s) => isObj(s) && s.stage === stage)
     .slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : String(a.at || '').localeCompare(String(b.at || ''))));
-  const last = mine[mine.length - 1] || null;
+  /* 沒計時的紀錄（今日清單 1 次點擊，seconds 為 0）不知道撐了多久：不拿來判斷能不能進階，也不蓋掉上一次有計時的結果。 */
+  const timed = mine.filter((s) => num(s.seconds) > 0);
+  const last = timed[timed.length - 1] || null;
   const reached = !!last && num(last.seconds) >= num(S.advanceSec, Infinity);
-  const span = mine.length ? dayNumber(last.date) - dayNumber(mine[0].date) : NaN;
+  const span = mine.length ? dayNumber(mine[mine.length - 1].date) - dayNumber(mine[0].date) : NaN;
   return {
     stage,
     canAdvance: reached && stage < lastStage,

@@ -54,6 +54,8 @@ const ASSETS = [
   './js/ui/toast.js',
   './js/ui/update.js',
   './js/ui/videos.js',
+  './js/ui/vitality.js',
+  './js/ui/vitality-guide.js',
 ];
 
 self.addEventListener('install', (e) => {

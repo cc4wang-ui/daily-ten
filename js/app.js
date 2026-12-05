@@ -94,12 +94,13 @@ try {
 
 /* ===== 開機 ===== */
 async function boot() {
-  const [store, dom, nav, model, icons, home, gym, stretch, explore, progress, settings, backupUi, celebrate, update, nutrition] = await Promise.all([
+  const [store, dom, nav, model, icons, home, gym, stretch, explore, progress, settings, backupUi, celebrate, update, nutrition, vitality, vitalityGuide] = await Promise.all([
     import('./state/store.js'), import('./ui/dom.js'), import('./ui/nav.js'), import('./ui/model.js'), import('./ui/icons.js'),
     import('./ui/home.js'), import('./ui/gym.js'), import('./ui/stretch.js'), import('./ui/explore.js'), import('./ui/progress.js'),
-    import('./ui/settings.js'), import('./ui/backup.js'), import('./ui/celebrate.js'), import('./ui/update.js'), import('./ui/nutrition.js')]);
+    import('./ui/settings.js'), import('./ui/backup.js'), import('./ui/celebrate.js'), import('./ui/update.js'), import('./ui/nutrition.js'),
+    import('./ui/vitality.js'), import('./ui/vitality-guide.js')]);
   const { goTo, onScreen, setNavGuard } = nav;
-  busyNow = () => gym.sessionOpen() || stretch.guideOpen() || celebrate.celebrationOpen();
+  busyNow = () => gym.sessionOpen() || stretch.guideOpen() || vitalityGuide.vitalityGuideOpen() || celebrate.celebrationOpen();
   setNavGuard(() => false);
   onScreen('s-home', home.renderHome);
   onScreen('s-gym', gym.renderGym);
@@ -108,6 +109,7 @@ async function boot() {
   onScreen('s-progress', progress.renderProgress);
   onScreen('s-settings', settings.renderSettings);
   onScreen('s-nutrition', nutrition.renderNutrition);
+  onScreen('s-vitality', vitality.renderVitality);
   document.querySelectorAll('#tabs button').forEach((b) => { b.querySelector('.ic').innerHTML = icons.icon(b.querySelector('.ic').dataset.ic); b.onclick = () => goTo(b.dataset.s); });
   dom.$('h-settings').onclick = () => goTo('s-settings');
   /* 時鐘注入（測試用）：window.__dtNow = () => Date */

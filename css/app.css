@@ -414,3 +414,138 @@ a{color:inherit}
 .nut-rules[open] summary .chev{transform:rotate(90deg)}
 .nut-rules p{margin:0 0 var(--sp-2)}
 #nut-disclaimer{color:var(--ink-2)}
+
+/* ===== 活力訓練（選用模組，2026-12-05）=====
+   入口卡 .tool.vit 與營養卡同款。主色 --vit，文字用 --vit-ink。圖表是靜態 SVG。
+   引導（#guide .vg）：收放圓圈只動 transform；減少動態時圓圈不動，只換文字（全域規則已關掉 animation／transition）。 */
+.vit-dial{flex:none;width:48px;height:48px;border-radius:50%;padding:4px;background:conic-gradient(var(--vit) calc(var(--p,0) * 1turn),var(--vit-track) 0)}
+.vit-dial .circle{width:100%;height:100%;border-radius:50%;background:var(--vit-soft);color:var(--vit-ink);display:flex;align-items:center;justify-content:center}
+.vit-dial .circle .ic{width:22px;height:22px}
+.tool.vit.done .vit-dial .circle{background:var(--vit-ink);color:var(--on-ink)}
+.tag.vit{background:var(--vit-soft);color:var(--vit-ink)}
+.tag.miss{background:var(--warn-soft);color:var(--warn-ink)}
+#vitality-body .card > p{margin:0 0 var(--sp-2)}
+#vitality-body input[type=date]{width:100%;min-height:var(--touch);padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}
+.vit-k{margin:var(--sp-3) 0 var(--sp-1);font-size:var(--fs-sm);font-weight:800;color:var(--ink-2)}
+.vit-msg{color:var(--danger-ink);font-weight:700;min-height:1.45em}
+.vit-list{margin:0 0 var(--sp-2);padding-left:1.3em}
+.vit-list li{margin:2px 0}
+.vit-links{margin:var(--sp-2) 0 0}
+.vit-why{display:inline-flex;align-items:center;gap:6px;min-height:var(--touch);font-size:var(--fs-sm);font-weight:700;color:var(--vit-ink);text-decoration:underline;text-underline-offset:3px}
+.vit-why .ic{flex:none}
+.vit-focus{font-weight:700;font-size:var(--fs-md)}
+.vit-advice{background:var(--fill)}
+/* 安全檢查 */
+.vit-checks{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-3) 0}
+.vit-safety-item{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);text-align:left;font-weight:600}
+.vit-safety-item .box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);display:flex;align-items:center;justify-content:center;color:transparent}
+.vit-safety-item .txt{flex:1;min-width:0}
+.vit-safety-item[aria-pressed=true]{border-color:var(--ink);background:var(--fill)}
+.vit-safety-item[aria-pressed=true] .box{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+/* 基線 */
+.vit-hr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-2);margin:0 0 var(--sp-1)}
+.vit-hr-grid > div{background:var(--vit-soft);border-radius:var(--r-sm);padding:var(--sp-2);text-align:center;min-width:0}
+.vit-hr-grid .k{display:block;font-size:var(--fs-xs);font-weight:700;color:var(--vit-ink)}
+.vit-hr-grid b{display:block;font-size:var(--fs-lg);font-weight:900;line-height:1.2}
+/* 今日任務 */
+.vit-task{display:flex;align-items:flex-start;gap:var(--sp-3);padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.vit-task:first-child{border-top:0;padding-top:0}
+.vit-task:last-child{padding-bottom:0}
+.vit-task .body{flex:1;min-width:0}
+.vit-task .t{margin:0;font-weight:800;font-size:var(--fs-md);display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.vit-task .s{margin:2px 0 0;font-size:var(--fs-sm);color:var(--ink-2)}
+.vit-task-check,.vit-task-lock{flex:none;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.vit-task-check{border:3px solid var(--vit);background:var(--vit-soft);color:var(--vit-ink);transition:transform .12s ease}
+.vit-task-check:active{transform:scale(.94)}
+.vit-task-check[aria-pressed=false] .ic{opacity:.35}
+.vit-task-check[aria-pressed=true]{background:var(--vit-ink);border-color:var(--vit-ink);color:var(--on-ink)}
+.vit-task-lock{background:var(--fill);color:var(--ink-3)}
+.vit-task.locked .t{color:var(--ink-2)}
+.vit-task-acts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-3);margin-top:var(--sp-2)}
+.vit-task-guide{min-height:var(--touch);background:var(--ink);color:var(--on-ink)}
+/* 量測 */
+.vit-ehs-list{display:flex;flex-direction:column;gap:var(--sp-2);margin:var(--sp-2) 0}
+.vit-ehs{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:var(--touch);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);text-align:left}
+.vit-ehs b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;font-weight:900}
+.vit-ehs span{flex:1;min-width:0;font-size:var(--fs-sm);font-weight:600}
+.vit-ehs[aria-pressed=true]{border-color:var(--vit-ink);background:var(--vit-soft)}
+.vit-ehs[aria-pressed=true] b{background:var(--vit-ink);color:var(--on-ink)}
+.vit-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.vit-two .field{min-width:0}
+/* 進度圖 */
+.vit-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.vit-chart{min-width:0;border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.vit-chart-head{display:flex;flex-direction:column;gap:0;margin-bottom:var(--sp-1)}
+.vit-chart-head .k{font-size:var(--fs-xs);font-weight:800;color:var(--ink-2)}
+.vit-chart-head .v{font-size:var(--fs-sm);font-weight:800;color:var(--vit-ink);min-height:1.45em}
+.vit-chart svg{display:block;width:100%;height:72px}
+.vit-chart .axis{stroke:var(--line);stroke-width:1}
+.vit-chart .line{fill:none;stroke:var(--vit);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.vit-chart .dot{fill:var(--vit-ink)}
+.vit-chart .bar{fill:var(--vit)}
+.vit-chart-x{display:flex;justify-content:space-between;font-size:10px}
+.vit-chart-empty{margin:0;height:72px;display:flex;align-items:center;justify-content:center}
+/* 小測驗 */
+.vit-quiz-list{display:flex;flex-direction:column}
+.vit-quiz-ch{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:52px;padding:var(--sp-2) 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.vit-quiz-ch:first-child{border-top:0}
+.vit-quiz-ch .body{flex:1;min-width:0;display:flex;flex-direction:column}
+.vit-quiz-ch .t{font-weight:700}
+.vit-quiz-ch .s{font-size:var(--fs-sm);color:var(--ink-3)}
+.vit-quiz-ch .chev{flex:none;color:var(--ink-3);display:inline-flex}
+.vit-quiz-ch.on .t{color:var(--vit-ink)}
+.vit-quiz-ch.on .chev{transform:rotate(90deg)}
+.vit-quiz-panel{margin-top:var(--sp-3);padding-top:var(--sp-2);border-top:2px solid var(--vit-soft)}
+.vit-quiz-q{border:0;margin:0 0 var(--sp-4);padding:0;min-width:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.vit-quiz-q legend{padding:0;margin-bottom:var(--sp-2);font-weight:800}
+.vit-quiz-opt{width:100%;min-height:var(--touch);padding:var(--sp-2) var(--sp-3);border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);text-align:left;font-weight:600}
+.vit-quiz-opt[aria-pressed=true]{border-color:var(--vit-ink);background:var(--vit-soft);color:var(--vit-ink)}
+.vit-quiz-item{padding:var(--sp-3) 0;border-top:1px solid var(--line)}
+.vit-quiz-item p{margin:0 0 var(--sp-1)}
+.vit-quiz-item .q{font-weight:800}
+.vit-foot{margin-top:var(--sp-4)}
+/* 引導 */
+.vg .vg-card{text-align:left;background:var(--card);border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--shadow);margin:0 0 var(--sp-3)}
+.vg .vg-k{margin:var(--sp-3) 0 var(--sp-1);font-size:var(--fs-sm);font-weight:800;color:var(--ink-3)}
+.vg .vg-k.left{text-align:left}
+.vg .vg-card > .vg-k:first-child{margin-top:0}
+.vg .vg-v{margin:0 0 var(--sp-1);font-weight:600}
+.vg .vg-list{margin:0 0 var(--sp-2);padding-left:1.3em;text-align:left}
+.vg .vg-list li{margin:2px 0}
+.vg .vg-links{margin:var(--sp-2) 0 0}
+.vg .vg-opt{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-3);font-weight:700}
+.vg .vg-opt.col{flex-direction:column;align-items:stretch}
+.vg .vg-stepper{display:inline-flex;align-items:center;gap:var(--sp-2)}
+.vg .vg-stepper .btn{width:var(--touch);padding:0;font-size:var(--fs-lg)}
+.vg .vg-stepper b{min-width:2.2em;text-align:center;font-size:var(--fs-lg)}
+.vg .vg-choice{display:flex;flex-direction:column;gap:var(--sp-2)}
+.vg .vg-choice .btn,.vg .vg-stages .btn{border:1px solid var(--line);background:var(--card)}
+.vg .vg-choice .btn[aria-pressed=true],.vg .vg-stages .btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.vg .vg-stages{display:flex;gap:6px;margin-bottom:var(--sp-3)}
+.vg .vg-stages .btn{flex:1;padding:0;font-size:var(--fs-md)}
+.vg .vg-advice{margin:var(--sp-3) 0 0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--vit-soft);color:var(--vit-ink);font-weight:700}
+.vg .count{color:var(--vit-ink)}
+.vg .ringbar i{background:var(--vit)}
+.vg .vg-stage{position:relative;width:220px;height:220px;margin:var(--sp-4) auto}
+.vg .vg-circle{position:absolute;inset:0;border-radius:50%;background:var(--vit-soft);border:4px solid var(--vit);transform:scale(1);transition:transform var(--vg-dur,1s) ease-in-out}
+.vg .vg-circle.hold{transform:scale(.6)}
+.vg .vg-circle.fast{transition:none;animation:vg-pulse var(--vg-dur,1s) ease-in-out infinite}
+.vg .vg-circle.paused{animation-play-state:paused}
+@keyframes vg-pulse{0%,100%{transform:scale(1)}50%{transform:scale(.68)}}
+@keyframes vg-fade{from{opacity:0}to{opacity:1}}
+.vg .vg-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.vg #vg-phase{font-size:var(--fs-2xl);font-weight:900;line-height:1.1}
+.vg .vg-center #vg-phase{color:var(--ink)}
+.vg .vg-center #vg-phase.in{animation:vg-fade var(--fade-ms) ease-out}
+.vg .vg-center #vg-count{font-size:var(--fs-xl);font-weight:900;color:var(--vit-ink)}
+.vg .vg-rep{margin:0 0 var(--sp-2);font-weight:800;color:var(--ink-2);min-height:1.45em}
+.vg p#vg-phase.vg-rep{font-size:var(--fs-lg)}
+.vg .vg-hr{margin:0 0 var(--sp-2);font-weight:800;color:var(--vit-ink);min-height:1.45em}
+.vg .vg-pausecount{margin:0;font-size:var(--fs-3xl);font-weight:900;line-height:1.1;min-height:1.1em;color:var(--gym-ink)}
+.vg .vg-stopbtn{min-height:88px;font-size:var(--fs-xl);margin:var(--sp-3) 0}
+.vg .vg-stopsigns{margin-top:var(--sp-4)}
+@media (prefers-reduced-motion:reduce){
+  .vg .vg-circle,.vg .vg-circle.hold,.vg .vg-circle.fast{transform:none}
+  .vg .vg-circle.hold{opacity:.55}
+  .vg .vg-center #vg-phase.in{animation:vg-fade var(--fade-ms) ease-out!important}
+}

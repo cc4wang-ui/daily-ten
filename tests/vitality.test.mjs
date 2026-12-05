@@ -525,3 +525,17 @@ test('資料檔文字：每句 ≤30 字、用手冊的用詞、沒有問卷與�
   for (const [path, t] of texts) assert.ok(!/你有.{0,8}(病|症|障礙)|你是.{0,6}患者|確診/.test(t), `診斷語氣：${path}`);
   assert.ok(/泌尿科/.test(data.referral.desensitize.text));
 });
+
+test('ssAdvice：沒計時的紀錄（0 秒）不蓋掉上一次有計時的結果', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { ssAdvice } = await import('../js/game/vitality.js');
+  const data = JSON.parse(readFileSync(new URL('../data/vitality.json', import.meta.url), 'utf8'));
+  const vit = { ss: { stage: 1, sessions: [
+    { id: 'a', date: '2026-12-01', stage: 1, stops: 3, seconds: data.ss.advanceSec, at: '2026-12-01T21:00:00+08:00' },
+    { id: 'b', date: '2026-12-03', stage: 1, stops: 0, seconds: 0, at: '2026-12-03T21:00:00+08:00' }
+  ] } };
+  const r = ssAdvice(vit, data);
+  assert.equal(r.canAdvance, true);
+  assert.equal(r.lastSeconds, data.ss.advanceSec);
+  assert.equal(r.sessions, 2);
+});
