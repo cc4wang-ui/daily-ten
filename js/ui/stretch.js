@@ -8,7 +8,7 @@ import { summary, rules, stretchData, videosData, swapsData, v4, commit, now } f
 import { stretchAlternatives, resolveStretchItem, activeSwapCounts } from '../game/swap.js';
 import { logStretch, removeStretch } from '../state/v4.js';
 import { showToast, undoMs } from './toast.js';
-import { videoFor, thumbHtml, linkHtml } from './videos.js';
+import { videoFor, thumbHtml, linkHtml, swapDemoHtml } from './videos.js';
 import { gameDay } from '../game/core.js';
 import { confetti } from './celebrate.js';
 
@@ -25,7 +25,7 @@ const itemsFor = (variant) => stretchData().items.filter((it) => (variant === 'f
 function stretchPanelHtml(origId, currentId, origName) {
   const alts = stretchAlternatives(swapsData(), origId);
   const restore = currentId !== origId ? `<button type="button" class="btn swap-opt" data-restore="1"><span class="swap-name">換回原項目：${esc(origName)}</span></button>` : '';
-  return `<div class="swap-panel"><p class="swap-title">換成備用伸展（同一部位）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}${a.sides ? ' · 左右' : ''}</span><span class="swap-cue">${esc(a.cue)}</span></button>`).join('')}</div>`;
+  return `<div class="swap-panel"><p class="swap-title">換成備用伸展（同一部位）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}${a.sides ? ' · 左右' : ''}</span><span class="swap-cue">${esc(a.cue)}</span></button>${swapDemoHtml(videoFor(videosData(), a.id), a.name)}`).join('')}</div>`;
 }
 function wireStretchPanel(scope, onPick) {
   scope.querySelectorAll('.swap-opt[data-alt]').forEach((b) => { b.onclick = () => onPick(b.dataset.alt); });

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "_notes": "健身房課表：Upper 7 動作、Lower 6 動作，順序 Upper A → Lower A → Upper B → Lower B 只在完整課後推進；A＝B。exercise.id 對應 data/videos.json 的示範 Short；沒有驗證過的 Short 的動作用 demoQuery 開 YouTube 搜尋。muscle 是主要肌群（chest／back／shoulders／arms／legs／calves／core），focus 用它分開算「肩 N 組 · 背 N 組」。模板是草案，未經教練簽核。肩背加強（2026-12-09，D33）：Cross 要在不增加訓練時間的前提下加強肩、背——肩、背分開算，兩個都要增加。上半身：平板臥推移出（放進上斜臥推的換動作），側平舉 2→3 組，新增反向飛鳥 2 組，滑輪下拉 2→3 組，二頭、三頭各 2→1 組（肩 2→5、背 4→5、胸 4→2、手臂 4→2）；提踵改成腿推機小腿推（健身房沒有提踵機），換動作是 3 種不是提踵的做法；居家伏地挺身 3→2、彈力帶開肩 2→3、彈力帶坐姿划船 3→4、死蟲式 2→1（肩 4→5、背 3→4）。彈力帶開肩和反向飛鳥是同一種動作（手臂往兩側打開，主要練後三角），所以都算肩。預估時間公式在 data/game.json estimate。居家全身（2026-11-30）：在台灣沒有健身房時用，只需要自己的體重＋一條中等阻力的彈力帶＋一張椅子；不需要門扣或固定點。紀錄不填重量，只記次數。",
+  "_notes": "健身房課表：Upper 7 動作、Lower 6 動作，順序 Upper A → Lower A → Upper B → Lower B 只在完整課後推進；A＝B。exercise.id 對應 data/videos.json 的示範 Short；每個課表動作都要有查證過的 Short（check-repo 檢查，不用 YouTube 搜尋）。muscle 是主要肌群（chest／back／shoulders／arms／legs／calves／core），focus 用它分開算「肩 N 組 · 背 N 組」。模板是草案，未經教練簽核。肩背加強（2026-12-09，D33）：Cross 要在不增加訓練時間的前提下加強肩、背——肩、背分開算，兩個都要增加。上半身：平板臥推移出（放進上斜臥推的換動作），側平舉 2→3 組，新增反向飛鳥 2 組，滑輪下拉 2→3 組，二頭、三頭各 2→1 組（肩 2→5、背 4→5、胸 4→2、手臂 4→2）；提踵改成腿推機小腿推（健身房沒有提踵機），換動作是 3 種不是提踵的做法；居家伏地挺身 3→2、彈力帶開肩 2→3、彈力帶坐姿划船 3→4、死蟲式 2→1（肩 4→5、背 3→4）。彈力帶開肩和反向飛鳥是同一種動作（手臂往兩側打開，主要練後三角），所以都算肩。預估時間公式在 data/game.json estimate。居家全身（2026-11-30）：在台灣沒有健身房時用，只需要自己的體重＋一條中等阻力的彈力帶＋一張椅子；不需要門扣或固定點。紀錄不填重量，只記次數。",
   "sequence": ["Upper A", "Lower A", "Upper B", "Lower B"],
   "templates": {
     "upper": [
@@ -8,14 +8,14 @@
       { "id": "lat-pulldown", "name": "滑輪下拉", "sets": 3, "reps": "6–10", "kind": "compound", "cue": "胸口微挺，把槓拉到鎖骨，手肘往下往後。", "muscle": "back" },
       { "id": "lateral-raise", "name": "側平舉", "sets": 3, "reps": "10–15", "kind": "isolation", "cue": "手肘微彎，舉到與肩同高就停，慢慢放下。", "muscle": "shoulders" },
       { "id": "upper-back-row", "name": "上背划船（手肘外展）", "sets": 2, "reps": "6–10", "kind": "compound", "cue": "手肘往外張開，擠上背，不要聳肩。", "muscle": "back" },
-      { "id": "reverse-fly", "name": "反向飛鳥（後三角）", "sets": 2, "reps": "10–15", "kind": "isolation", "cue": "胸口貼住椅墊，手肘微彎、往兩側打開到手臂和身體成一直線，肩膀放低，不要甩。器械、滑輪、啞鈴都可以。", "demoQuery": "reverse pec deck rear delt fly form", "muscle": "shoulders" },
+      { "id": "reverse-fly", "name": "反向飛鳥（後三角）", "sets": 2, "reps": "10–15", "kind": "isolation", "cue": "胸口貼住椅墊，手肘微彎、往兩側打開到手臂和身體成一直線，肩膀放低，不要甩。器械、滑輪、啞鈴都可以。", "muscle": "shoulders" },
       { "id": "bicep-curl", "name": "二頭彎舉", "sets": 1, "reps": "10–15", "kind": "isolation", "cue": "手肘固定在身側，頂端停一下再慢放。", "muscle": "arms" },
       { "id": "tricep-extension", "name": "三頭伸展", "sets": 1, "reps": "10–15", "kind": "isolation", "cue": "上臂不動，只動前臂，伸直時夾緊三頭。", "muscle": "arms" }
     ],
     "lower": [
       { "id": "squat", "name": "深蹲或腿推", "sets": "2–3", "reps": "6–10", "kind": "compound", "alt": "leg-press", "cue": "膝蓋順著腳尖方向，蹲到大腿與地面平行或更低。", "muscle": "legs" },
       { "id": "rdl", "name": "羅馬尼亞硬舉（髖鉸鏈）", "sets": "2–3", "reps": "6–10", "kind": "compound", "cue": "屁股往後推、背打直，槓貼著腿下到小腿中段。", "muscle": "legs" },
-      { "id": "leg-press-calf-press", "name": "腿推機小腿推", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "不用提踵機：坐上腿推機，前腳掌踩踏板下緣、腳跟懸空，膝蓋伸直但不鎖死。腳跟往下沉到最深停 2 秒，再用腳尖推到最高。安全卡榫一直鎖著，腳踩不穩就減重。", "demoQuery": "leg press calf raise form", "muscle": "calves" },
+      { "id": "leg-press-calf-press", "name": "腿推機小腿推", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "不用提踵機：坐上腿推機，前腳掌踩踏板下緣、腳跟懸空，膝蓋伸直但不鎖死。腳跟往下沉到最深停 2 秒，再用腳尖推到最高。安全卡榫一直鎖著，腳踩不穩就減重。", "muscle": "calves" },
       { "id": "adductor-machine", "name": "內收肌器械", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "慢慢打開到有拉伸感，再夾緊回來。", "muscle": "legs" },
       { "id": "leg-curl", "name": "腿後彎舉", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "腳跟往屁股勾，頂端停一下，慢慢放。", "muscle": "legs" },
       { "id": "leg-extension", "name": "腿前伸展", "sets": "2–3", "reps": "10–15", "kind": "isolation", "cue": "伸直時夾緊大腿前側，放下時不要甩。", "muscle": "legs" }

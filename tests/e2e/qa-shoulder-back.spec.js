@@ -1,13 +1,33 @@
-/* qa-checker：D33 肩背加強＋小腿不用提踵機（runs/shoulder-back-calf/contract.md，含「補齊」STOP 1b／3b）獨立驗收。
-   第 2 輪（commit 1de6cca）：肩、背分開顯示「肩 N 組 · 背 N 組」、上半身 14 組、居家 2640 秒。
-   只透過畫面操作；localStorage 只在開 App 前寫 fixture。
-   涵蓋：375px 截圖（上半身課表卡、腿日小腿換動作面板、居家課表卡）、不橫捲、新入口的觸控尺寸、「+100 XP」標籤位置、
-   舊資料（進行中的舊腿日含提踵／已換成坐姿提踵、進行中的舊上半身含平板臥推全部做完、舊的換動作對應不計數）、
-   徒手小腿備用不建議加 kg、v1／v2／v3／被改回 v2 的 fixture 開健身房頁、同一份資料開兩次結果相同、離線。 */
+/* qa-checker：D33 肩背加強＋小腿不用提踵機（runs/shoulder-back-calf/contract.md）與返工 demo-shorts（runs/demo-shorts/contract.md）獨立驗收。
+   demo-shorts 第 1 輪（2026-12-09）：D33 的 8 個動作改開查證過的 YouTube Short，畫面上不再有 YouTube 搜尋連結。
+   只透過畫面操作；localStorage 只在開 App 前寫 fixture；只有 QA-DS4 用 page.route 改 data/videos.json 的回應（驗「加資料就自動顯示」）。
+   涵蓋：8 個動作在課表預覽（縮圖＋連結）、進行中課程卡（縮圖）、換動作清單（課表預覽與進行中兩處）的 Short 網址＝data/videos.json；
+   全 App 0 個 search_query 連結、YouTube 連結只指向 videos.json 登錄的 Short；伸展頁換動作清單（清單＋引導）有資料就顯示 Short；
+   375px 截圖、不橫捲、入口觸控尺寸；舊資料（進行中的舊腿日含提踵／坐姿提踵、舊上半身含平板臥推、舊換動作對應）；
+   徒手小腿備用不建議加 kg；v1／v2／v3／被改回 v2 的 fixture；離線（CACHE 名稱讀 sw.js；縮圖連不到時顯示色塊、口令照常、不連 youtube.com）。 */
 import { test as pwTest } from '@playwright/test';
-import { test, expect, openApp, gotoTab, liveV4, readFixture, seedState, NOW_ISO, noHorizontalScroll, readRepo, swCacheOf, contextOptions, watchContext, assertWatchClean, dismissCelebrations, installClock } from './helpers.js';
+import { test, expect, openApp, gotoTab, liveV4, readFixture, seedState, NOW_ISO, noHorizontalScroll, readRepo, swCacheOf, cacheNumber, contextOptions, watchContext, assertWatchClean, dismissCelebrations, installClock } from './helpers.js';
 
-const SHOT = (name) => new URL(`../../reports/qa-shoulder-back-2-${name}.png`, import.meta.url).pathname;
+const SHOT = (name) => new URL(`../../reports/qa-demo-shorts-1-${name}.png`, import.meta.url).pathname;
+const VIDEOS = JSON.parse(readRepo('data/videos.json'));
+const VID = new Map(VIDEOS.items.map((v) => [v.id, v.youtubeId]));
+const SHORT = (id) => { const y = VID.get(id); if (!y) throw new Error(`videos.json 沒有 ${id}`); return `https://www.youtube.com/shorts/${y}`; };
+const THUMB = (id) => `https://i.ytimg.com/vi/${VID.get(id)}/hqdefault.jpg`;
+/* 契約 STOP 1 的 8 個動作：課表 2 個主動作＋各 3 個備用 */
+const D33 = { 'reverse-fly': { type: 'upper', row: 4, alts: ['face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly'] }, 'leg-press-calf-press': { type: 'lower', row: 2, alts: ['tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'] } };
+/* 整頁沒有任何 YouTube 搜尋入口（連結、舊的 thumb-search 樣式、DOM 文字） */
+async function expectNoSearch(page, where = '') {
+  await expect(page.locator('a[href*="search_query"]'), `${where} search_query 連結`).toHaveCount(0);
+  await expect(page.locator('a[href*="youtube.com/results"]'), `${where} youtube.com/results 連結`).toHaveCount(0);
+  await expect(page.locator('.thumb-search'), `${where} 舊的搜尋縮圖`).toHaveCount(0);
+  expect(await page.content(), `${where} DOM 不含 search_query`).not.toContain('search_query');
+}
+/* 一個 Short 入口：網址＝videos.json、新分頁開、noopener */
+async function expectShortLink(loc, id) {
+  await expect(loc).toHaveAttribute('href', SHORT(id));
+  await expect(loc).toHaveAttribute('target', '_blank');
+  await expect(loc).toHaveAttribute('rel', /noopener/);
+}
 const DATE = NOW_ISO.slice(0, 10);
 const gymXp = (page) => page.evaluate(async () => (await import(new URL('js/ui/model.js', document.baseURI).href)).summary().xp.by.gym);
 const boxOf = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
@@ -40,31 +60,36 @@ async function doAllSets(page) {
   return n;
 }
 
-test('QA-SB1 375px：上半身課表卡（約 43 分、肩 5 組、背 5 組、改版說明、反向飛鳥搜尋入口）截圖＋不橫捲＋入口尺寸', async ({ page }) => {
+test('QA-SB1 375px：上半身課表卡（約 43 分、肩 5 組、背 5 組、改版說明）；反向飛鳥的縮圖與連結開 Short；截圖＋不橫捲＋入口尺寸', async ({ page }) => {
   await openApp(page);
   await gotoTab(page, 's-gym');
   const body = page.locator('#gym-body');
   await expect(body.locator('.card-sub').first()).toHaveText('上半身 · 7 個動作 · 本週 0/4');
   await expect(body.locator('.card-meta')).toHaveText('約 43 分 · 肩 5 組 · 背 5 組');
   await expectTagBesideTitle(page);
-  // 每一列的組數＝契約補齊後的課表：下拉 3、側平舉 3、反向飛鳥 2、二頭 1、三頭 1（共 14 組）
   const sets = await body.locator('.list').first().locator('.row .s').filter({ hasText: '組 ×' }).allInnerTexts();
   expect(sets.map((t) => Number(t.split(' 組')[0]))).toEqual([2, 3, 3, 2, 2, 1, 1]);
   await expect(body.locator('.change-note')).toContainText('肩 2→5 組');
   await expect(body.locator('.change-note')).toContainText('背 4→5 組');
   await noHorizontalScroll(page);
-  const thumb = body.locator('.list .row').nth(4).locator('a.thumb-search');
-  const link = body.locator('.list .row').nth(4).locator('a.video-link');
+  const row = body.locator('.list .row').nth(4);
+  await expect(row).toContainText('反向飛鳥（後三角）');
+  const thumb = row.locator('a.thumb');
+  const link = row.locator('a.video-link');
+  await expectShortLink(thumb, 'reverse-fly');
+  await expectShortLink(link, 'reverse-fly');
+  await expect(thumb.locator('img')).toHaveAttribute('src', THUMB('reverse-fly'));
+  // 課表 7 個動作的縮圖全部是 Short（沒有色塊、沒有搜尋）
+  await expect(body.locator('.list').first().locator('a.thumb[href^="https://www.youtube.com/shorts/"]')).toHaveCount(7);
   const t = await boxOf(thumb), l = await boxOf(link);
-  console.log(`[QA observed] 反向飛鳥搜尋縮圖 ${t.w}×${t.h}、搜尋連結 ${l.w}×${l.h}`);
-  expect(t.w >= 44 && t.h >= 44, '搜尋縮圖 ≥44×44').toBe(true);
-  expect(l.w >= 44 || l.h >= 44, '搜尋連結至少一邊 ≥44（專案 expectTouchTargets 的規則）').toBe(true);
-  await expect(thumb).toHaveAttribute('target', '_blank');
-  await expect(thumb).toHaveAttribute('rel', /noopener/);
+  console.log(`[QA observed] 反向飛鳥 Short 縮圖 ${t.w}×${t.h}、Short 連結 ${l.w}×${l.h}`);
+  expect(t.w >= 44 && t.h >= 44, 'Short 縮圖 ≥44×44').toBe(true);
+  expect(l.w >= 44 || l.h >= 44, 'Short 連結至少一邊 ≥44（專案 expectTouchTargets 的規則）').toBe(true);
+  await expectNoSearch(page, '上半身課表卡');
   await body.screenshot({ path: SHOT('upper') });
 });
 
-test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自搜尋連結）截圖＋不橫捲＋入口尺寸與間距', async ({ page }) => {
+test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自 Short 連結）截圖＋不橫捲＋入口尺寸與間距', async ({ page }) => {
   await openApp(page);
   await gotoTab(page, 's-gym');
   await page.click('[data-gym-type="lower"]');
@@ -77,6 +102,7 @@ test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自搜尋
   await noHorizontalScroll(page);
   const demos = panel.locator('.swap-demo a');
   await expect(demos).toHaveCount(3);
+  for (const [i, id] of D33['leg-press-calf-press'].alts.entries()) await expectShortLink(demos.nth(i), id);
   const sizes = [];
   for (const a of await demos.all()) sizes.push(await boxOf(a));
   const gap = await panel.evaluate((p) => {
@@ -87,17 +113,198 @@ test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自搜尋
   });
   console.log(`[QA observed] swap-demo 連結尺寸 ${sizes.map((s) => `${s.w}×${s.h}`).join('、')}；與上方選項間距 ${gap.above}px、與下一個選項 ${gap.below}px`);
   for (const s of sizes) expect(s.w >= 44 || s.h >= 44).toBe(true);
+  await expectNoSearch(page, '腿日換動作面板');
   await panel.scrollIntoViewIfNeeded();
   await page.locator('#gym-body section.card').filter({ has: page.locator('.list') }).screenshot({ path: SHOT('lower-calf-swap') });
-  // 換成脛前肌抬起後，課表卡那一列的縮圖也變成搜尋入口
+  // 換成脛前肌抬起後，課表卡那一列的縮圖與連結也變成脛前肌抬起的 Short
   await panel.locator('.swap-opt[data-alt="tibialis-raise"]').click();
-  await expect(body.locator('.list .row').nth(2).locator('a.thumb-search')).toHaveAttribute('href', /search_query=tibialis/);
+  const calf = body.locator('.list .row').nth(2);
+  await expectShortLink(calf.locator('a.thumb'), 'tibialis-raise');
+  await expectShortLink(calf.locator('a.video-link'), 'tibialis-raise');
   await expect(body.locator('.card-meta')).toHaveText('約 34 分');
-  // 進行中：換過的小腿一樣有搜尋入口、不橫捲
+  // 進行中：換過的小腿縮圖一樣是 Short、不橫捲
   await page.click('#gym-start');
   await expect(page.locator('#session .ex').nth(2).locator('.name')).toContainText('脛前肌抬起');
-  await expect(page.locator('#session .ex').nth(2).locator('a.thumb-search')).toHaveAttribute('href', /search_query=tibialis/);
+  await expectShortLink(page.locator('#session .ex').nth(2).locator('.ex-head a.thumb'), 'tibialis-raise');
   await noHorizontalScroll(page);
+  await expectNoSearch(page, '進行中腿日');
+});
+
+/* 契約 STOP 3：8 個動作 × 三個入口（課表預覽縮圖＋連結、進行中課程卡縮圖、換動作清單——課表預覽與進行中兩處）全部開 Short */
+for (const [main, cfg] of Object.entries(D33)) {
+  test(`QA-DS1 ${main}＋3 個備用：課表預覽（縮圖＋連結）、進行中課程卡縮圖、預覽與進行中的換動作清單都開 videos.json 的 Short`, async ({ page }) => {
+    await openApp(page);
+    await gotoTab(page, 's-gym');
+    if (cfg.type === 'lower') await page.click('[data-gym-type="lower"]');
+    const body = page.locator('#gym-body');
+    const row = () => body.locator('.list').first().locator('.row').nth(cfg.row);
+    // 1) 課表預覽：主動作
+    await expectShortLink(row().locator('a.thumb'), main);
+    await expect(row().locator('a.thumb img')).toHaveAttribute('src', THUMB(main));
+    await expectShortLink(row().locator('a.video-link').first(), main);
+    // 2) 預覽的換動作清單：3 個備用各一個 Short 連結，順序與 swaps.json 相同
+    await page.click(`[data-list-swap="${main}"]`);
+    let demos = body.locator('.swap-panel .swap-demo a');
+    await expect(demos).toHaveCount(3);
+    for (const [i, id] of cfg.alts.entries()) await expectShortLink(demos.nth(i), id);
+    await expectNoSearch(page, `${main} 預覽換動作清單`);
+    // 3) 逐一換成每個備用：預覽那一列的縮圖、圖片、連結跟著換成備用的 Short
+    for (const alt of cfg.alts) {
+      if (!(await body.locator('.swap-panel').count())) await page.click(`[data-list-swap="${main}"]`);
+      await body.locator(`.swap-panel .swap-opt[data-alt="${alt}"]`).click();
+      await expect(row()).toContainText('已替換');
+      await expectShortLink(row().locator('a.thumb'), alt);
+      await expect(row().locator('a.thumb img')).toHaveAttribute('src', THUMB(alt));
+      await expectShortLink(row().locator('a.video-link').first(), alt);
+      await expectNoSearch(page, `${alt} 預覽`);
+      // 換過之後再打開清單：3 個備用的示範連結都還在（目前的那個也有）
+      await page.click(`[data-list-swap="${main}"]`);
+      demos = body.locator('.swap-panel .swap-demo a');
+      await expect(demos).toHaveCount(3);
+      for (const [i, id] of cfg.alts.entries()) await expectShortLink(demos.nth(i), id);
+      await page.click(`[data-list-swap="${main}"]`);
+    }
+    // 換回原動作
+    await page.click(`[data-list-swap="${main}"]`);
+    await body.locator('.swap-panel .swap-opt[data-restore]').click();
+    await expectShortLink(row().locator('a.thumb'), main);
+    // 4) 進行中課程卡：主動作縮圖
+    await page.click('#gym-start');
+    const card = () => page.locator('#session .ex').nth(cfg.row);
+    await expectShortLink(card().locator('.ex-head a.thumb'), main);
+    await expect(card().locator('.ex-head a.thumb img')).toHaveAttribute('src', THUMB(main));
+    // 5) 進行中的換動作清單：3 個 Short 連結；逐一換過去，課程卡縮圖跟著換
+    for (const alt of cfg.alts) {
+      await card().locator('[data-swap]').click();
+      const sp = page.locator('#session .swap-panel');
+      await expect(sp.locator('.swap-demo a')).toHaveCount(3);
+      for (const [i, id] of cfg.alts.entries()) await expectShortLink(sp.locator('.swap-demo a').nth(i), id);
+      await expectNoSearch(page, `${main} 進行中換動作清單`);
+      await sp.locator(`.swap-opt[data-alt="${alt}"]`).click();
+      await expect(card().locator('.name')).toContainText('已替換');
+      await expectShortLink(card().locator('.ex-head a.thumb'), alt);
+      await expect(card().locator('.ex-head a.thumb img')).toHaveAttribute('src', THUMB(alt));
+    }
+    await expectNoSearch(page, `${main} 進行中`);
+  });
+}
+
+/* 契約 STOP 3 的「三個入口都不能出現 results?search_query=」擴大到整個 App：每個分頁、健身房三種課表的每個換動作清單、伸展的每個換動作清單。
+   畫面上所有 YouTube 連結都只能是 videos.json 登錄的 /shorts/<id>；所有 i.ytimg 縮圖也只能是登錄的 id。瀏覽期間不連 youtube.com（縮圖 <img> 除外）。 */
+test('QA-DS2 全 App 掃描：0 個搜尋連結；所有 YouTube 連結都是 videos.json 的 Short；不連 youtube.com', async ({ page, guard }) => {
+  const types = [];
+  page.on('request', (r) => { if (/ytimg\.com|youtube\.com/.test(r.url())) types.push(`${r.resourceType()} ${r.url()}`); });
+  await openApp(page);
+  const ytIds = new Set(VIDEOS.items.map((v) => v.youtubeId));
+  const seenHrefs = new Set();
+  async function scan(where) {
+    await expectNoSearch(page, where);
+    const { hrefs, imgs } = await page.evaluate(() => ({
+      hrefs: [...document.querySelectorAll('a[href*="youtube"], a[href*="youtu.be"]')].map((a) => a.getAttribute('href')),
+      imgs: [...document.querySelectorAll('img[src*="ytimg"]')].map((i) => i.getAttribute('src'))
+    }));
+    for (const h of hrefs) {
+      const m = h.match(/^https:\/\/www\.youtube\.com\/shorts\/([A-Za-z0-9_-]{11})$/);
+      expect(m, `${where}：${h} 不是 Short 網址`).not.toBeNull();
+      expect(ytIds.has(m[1]), `${where}：${h} 不在 videos.json`).toBe(true);
+      seenHrefs.add(h);
+    }
+    for (const s of imgs) {
+      const m = s.match(/^https:\/\/i\.ytimg\.com\/vi\/([A-Za-z0-9_-]{11})\/hqdefault\.jpg$/);
+      expect(m, `${where}：縮圖 ${s}`).not.toBeNull();
+      expect(ytIds.has(m[1]), `${where}：縮圖 ${s} 不在 videos.json`).toBe(true);
+    }
+  }
+  for (const tab of ['s-home', 's-gym', 's-stretch', 's-explore', 's-progress', 's-settings']) { await gotoTab(page, tab); await scan(tab); }
+  // 健身房三種課表的每一個換動作清單
+  await gotoTab(page, 's-gym');
+  let panels = 0;
+  for (const mode of ['upper', 'lower', 'home']) {
+    if (mode === 'home') await page.click('[data-gym-place="home"]'); else await page.click(`[data-gym-type="${mode}"]`);
+    const ids = await page.locator('#gym-body [data-list-swap]').evaluateAll((els) => els.map((e) => e.dataset.listSwap));
+    for (const id of ids) {
+      await page.click(`#gym-body [data-list-swap="${id}"]`);
+      await expect(page.locator('#gym-body .swap-panel')).toBeVisible();
+      await scan(`健身房 ${mode} ${id} 換動作清單`);
+      await page.click(`#gym-body [data-list-swap="${id}"]`);
+      panels++;
+    }
+  }
+  await page.click('[data-gym-place="gym"]');
+  // 伸展每一個換動作清單
+  await gotoTab(page, 's-stretch');
+  const sids = await page.locator('#stretch-body [data-st-swap]').evaluateAll((els) => els.map((e) => e.dataset.stSwap));
+  for (const id of sids) {
+    await page.click(`#stretch-body [data-st-swap="${id}"]`);
+    await expect(page.locator('#stretch-body .swap-panel')).toBeVisible();
+    await scan(`伸展 ${id} 換動作清單`);
+    await page.click(`#stretch-body [data-st-swap="${id}"]`);
+    panels++;
+  }
+  console.log(`[QA observed] 掃過 ${panels} 個換動作清單、${seenHrefs.size} 個不同的 Short 連結`);
+  expect(panels).toBe(20 + sids.length);
+  for (const id of ['reverse-fly', 'leg-press-calf-press', 'face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly', 'tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop']) expect(seenHrefs.has(SHORT(id)), `${id} 的 Short 有出現在畫面上`).toBe(true);
+  // 只有 <img> 縮圖會連 i.ytimg.com；沒有任何請求到 youtube.com（沒有 iframe、沒有 fetch）
+  expect(guard.requests.filter((u) => /(^|\.)youtube\.com\//.test(new URL(u).hostname + '/')), 'youtube.com 請求').toEqual([]);
+  expect(types.filter((x) => !x.startsWith('image ')), '非圖片的 YouTube 相關請求').toEqual([]);
+});
+
+/* 契約 STOP 4：換動作清單（健身房、伸展兩頁）——備用動作在 videos.json 有 Short 就顯示，加資料就會出現，不用改程式。
+   沒有 Short 的備用：不顯示任何示範連結（也不退回搜尋）。用 page.route 只改 data/videos.json 的回應，App 程式不動。 */
+test('QA-DS3 伸展換動作清單（清單＋引導）：目前資料沒有備用 Short → 不顯示示範連結、也沒有搜尋連結', async ({ page }) => {
+  await openApp(page);
+  await gotoTab(page, 's-stretch');
+  const sids = await page.locator('#stretch-body [data-st-swap]').evaluateAll((els) => els.map((e) => e.dataset.stSwap));
+  expect(sids.length).toBe(8);
+  for (const id of sids) {
+    await page.click(`#stretch-body [data-st-swap="${id}"]`);
+    const panel = page.locator('#stretch-body .swap-panel');
+    await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
+    await expect(panel.locator('.swap-demo')).toHaveCount(0);
+    await page.click(`#stretch-body [data-st-swap="${id}"]`);
+  }
+  await expectNoSearch(page, '伸展清單');
+});
+
+test('QA-DS4 只在 videos.json 加資料：伸展（清單＋引導）與健身房的換動作清單自動出現該備用的 Short 連結', async ({ page }) => {
+  const extra = [
+    { id: 'standing-cat-cow', zh: 'QA 注入', youtubeId: 'QAinject001', title: 'QA inject stretch', views: 1234 },
+    { id: 'goblet-squat', zh: 'QA 注入', youtubeId: 'QAinject002', title: 'QA inject gym', views: 5678 }
+  ];
+  await page.route('**/data/videos.json', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...VIDEOS, items: [...VIDEOS.items, ...extra] }) }));
+  await openApp(page);
+  // 伸展清單：貓牛式的 3 個備用裡只有站姿貓牛式有連結
+  await gotoTab(page, 's-stretch');
+  await page.click('#stretch-body [data-st-swap="cat-cow"]');
+  let panel = page.locator('#stretch-body .swap-panel');
+  await expect(panel.locator('.swap-demo a')).toHaveCount(1);
+  await expect(panel.locator('.swap-demo a')).toHaveAttribute('href', 'https://www.youtube.com/shorts/QAinject001');
+  await expect(panel.locator('.swap-demo a')).toContainText('站姿貓牛式');
+  await expect(panel.locator('.swap-demo a')).toHaveAttribute('target', '_blank');
+  await page.click('#stretch-body [data-st-swap="cat-cow"]');
+  // 伸展引導中的換動作清單：一樣出現
+  await page.click('#st-start-full');
+  await expect(page.locator('#guide')).toBeVisible();
+  await page.click('#g-swap');
+  panel = page.locator('#guide .swap-panel');
+  await expect(panel.locator('.swap-demo a')).toHaveCount(1);
+  await expect(panel.locator('.swap-demo a')).toHaveAttribute('href', 'https://www.youtube.com/shorts/QAinject001');
+  // 換過去之後，引導畫面的縮圖也是那支 Short
+  await panel.locator('.swap-opt[data-alt="standing-cat-cow"]').click();
+  await expect(page.locator('#guide h2')).toHaveText('站姿貓牛式');
+  await expect(page.locator('#guide a.thumb')).toHaveAttribute('href', 'https://www.youtube.com/shorts/QAinject001');
+  await expectNoSearch(page, '伸展引導');
+  await page.click('#g-exit');
+  // 健身房：深蹲的備用（腿推＝原本就有 Short、高腳杯深蹲＝注入、史密斯深蹲＝沒有）
+  await gotoTab(page, 's-gym');
+  await page.click('[data-gym-type="lower"]');
+  await page.click('#gym-body [data-list-swap="squat"]');
+  const gp = page.locator('#gym-body .swap-panel');
+  await expect(gp.locator('.swap-opt[data-alt]')).toHaveCount(3);
+  await expect(gp.locator('.swap-demo a')).toHaveCount(2);
+  const hrefs = await gp.locator('.swap-demo a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+  expect(hrefs.sort()).toEqual([SHORT('leg-press'), 'https://www.youtube.com/shorts/QAinject002'].sort());
+  await expectNoSearch(page, '健身房深蹲換動作清單');
 });
 
 test('QA-SB3 375px：居家課表卡（約 44 分、肩 5 組、背 4 組）截圖＋不橫捲', async ({ page }) => {
@@ -254,7 +461,7 @@ for (const fx of ['v1-minimal.json', 'v2-real.json', 'v3.json', 'v3-reverted-to-
   });
 }
 
-pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、腿日換動作面板、開課做完都可用（搜尋連結不會自己連線）', async ({ browser, baseURL }) => {
+pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、腿日換動作面板（含 Short 連結）、開課做完都可用；口令照常；不連 youtube.com', async ({ browser, baseURL }) => {
   const context = await browser.newContext(contextOptions({ serviceWorkers: 'allow' }));
   const w = watchContext(context);
   w.allowHosts.add('i.ytimg.com');
@@ -263,8 +470,9 @@ pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、�
   await installClock(page, '2026-12-09T18:30:00+09:00');
   await page.goto(`${baseURL}/index.html`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
-  const cacheName = swCacheOf(readRepo('sw.js'));
-  expect(cacheName).toBe('daily-ten-v46');
+  const cacheName = swCacheOf(readRepo('sw.js')); // 從 sw.js 讀，不寫死版號
+  expect(cacheName).toMatch(/^daily-ten-v\d+$/);
+  expect(cacheNumber(cacheName), '契約 STOP 7：CACHE ≥ v47').toBeGreaterThanOrEqual(47);
   await page.waitForFunction(async (name) => {
     const keys = await caches.keys();
     if (!keys.includes(name)) return false;
@@ -278,20 +486,65 @@ pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、�
   await page.click('#tabs button[data-s="s-gym"]');
   await expect(page.locator('#gym-body .card-meta')).toHaveText('約 43 分 · 肩 5 組 · 背 5 組');
   await expect(page.locator('#gym-body .change-note')).toBeVisible();
+  // 反向飛鳥：示範只是連結，離線時網址照樣在（點了才由 iOS 開 YouTube）
+  await expect(page.locator('#gym-body .list .row').nth(4).locator('a.thumb')).toHaveAttribute('href', SHORT('reverse-fly'));
   await page.click('[data-gym-type="lower"]');
   await page.click('[data-list-swap="leg-press-calf-press"]');
   await expect(page.locator('#gym-body .swap-panel .swap-opt[data-alt]')).toHaveCount(3);
+  await expect(page.locator('#gym-body .swap-panel .swap-cue').first()).toContainText('踮著腳尖走');
+  await expect(page.locator('#gym-body .swap-panel .swap-demo a')).toHaveCount(3);
   await page.click('[data-list-swap="leg-press-calf-press"]');
   await page.click('#gym-start');
   await expect(page.locator('#session .ex')).toHaveCount(6);
+  // 進行中：腿推機小腿推的口令文字照常
+  await expect(page.locator('#session .ex').nth(2).locator('.sub')).toContainText('前腳掌踩踏板下緣');
   const rows = page.locator('#session tr[data-si]');
   const n = await rows.count();
   for (let i = 0; i < n; i++) { await rows.nth(i).locator('input[data-k=weight]').fill('30'); await rows.nth(i).locator('input[data-k=reps]').fill('10'); await rows.nth(i).locator('.ok').click(); }
   await page.click('#ss-finish');
   await expect(page.locator('#sheet .big')).toContainText('+100 XP');
   await context.setOffline(false);
-  expect(w.requests.filter((u) => /youtube\.com\/results/.test(u)), '搜尋網址不會自己連線').toEqual([]);
+  expect(w.requests.filter((u) => /youtube\.com/.test(u)), '沒有任何 youtube.com 請求（示範只是連結，沒有 iframe、沒有 fetch）').toEqual([]);
   w.allowConsoleErrors = true; // 離線時縮圖 <img> 載入失敗會印 console error，屬預期（與 offline.spec 相同）
   assertWatchClean(w);
   await context.close();
+});
+
+/* 契約 STOP 8：示範只是連結；縮圖連不到（沒網路）時是色塊，口令文字照常。
+   Playwright 的 setOffline 管不到 Service Worker 自己發的請求（SB9 實測：離線重開後縮圖仍載入 480×360），
+   所以這裡不開 SW，直接讓 i.ytimg.com 一律連線失敗，看畫面退回色塊。 */
+test('QA-DS5 縮圖連不到：反向飛鳥、腿推機小腿推的入口仍是 Short 連結、縮圖是色塊（背景不透明、圖 0 寬）、口令文字照常；沒有 iframe', async ({ page, guard }) => {
+  await page.route('https://i.ytimg.com/**', (route) => route.abort('internetdisconnected'));
+  guard.allowConsoleErrors = true; // 縮圖載入失敗會印 console error，屬預期
+  await openApp(page);
+  await gotoTab(page, 's-gym');
+  const fallback = async (thumb, id, where) => {
+    await expectShortLink(thumb, id);
+    await thumb.scrollIntoViewIfNeeded();
+    await expect.poll(() => thumb.locator('img').evaluate((i) => i.complete && i.naturalWidth === 0), { message: `${where} 縮圖載入失敗` }).toBe(true);
+    const box = await boxOf(thumb);
+    const bg = await thumb.evaluate((a) => getComputedStyle(a).backgroundColor);
+    expect(bg, `${where} 色塊背景`).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
+    expect(box.w >= 44 && box.h >= 44, `${where} 色塊大小`).toBe(true);
+    return bg;
+  };
+  for (const [main, cfg] of Object.entries(D33)) {
+    if (cfg.type === 'lower') await page.click('[data-gym-type="lower"]'); else await page.click('[data-gym-type="upper"]');
+    const row = page.locator('#gym-body .list').first().locator('.row').nth(cfg.row);
+    const bg = await fallback(row.locator('a.thumb'), main, `${main} 預覽`);
+    console.log(`[QA observed] ${main} 縮圖失敗時色塊背景 ${bg}`);
+    // 換動作清單：備用的口令文字照常
+    await page.click(`[data-list-swap="${main}"]`);
+    const cues = await page.locator('#gym-body .swap-panel .swap-cue').allInnerTexts();
+    expect(cues.length).toBe(3);
+    for (const c of cues) expect(c.length, `${main} 備用口令`).toBeGreaterThan(10);
+    await page.click(`[data-list-swap="${main}"]`);
+  }
+  // 進行中課程卡（腿日）：腿推機小腿推的縮圖色塊＋口令
+  await page.click('#gym-start');
+  const card = page.locator('#session .ex').nth(2);
+  await fallback(card.locator('.ex-head a.thumb'), 'leg-press-calf-press', '進行中 腿推機小腿推');
+  await expect(card.locator('.sub')).toContainText('前腳掌踩踏板下緣');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(guard.requests.filter((u) => /youtube\.com/.test(u)), 'youtube.com 請求').toEqual([]);
 });
