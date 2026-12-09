@@ -1,12 +1,13 @@
 /* D33 肩背加強＋小腿不用提踵機（2026-12-09，runs/shoulder-back-calf/contract.md）。
-   只透過畫面操作：課表卡的「約 N 分 · 肩 N 組 · 背 N 組」（肩、背分開算，兩個都要增加）、改版說明、沒有 Short 的動作開 YouTube 搜尋、
+   只透過畫面操作：課表卡的「約 N 分 · 肩 N 組 · 背 N 組」（肩、背分開算，兩個都要增加）、改版說明、新動作與小腿／後三角備用的示範都開查證過的 Short（2026-12-09 返工，runs/demo-shorts）、
    小腿的 3 個備用都不是提踵、舊資料（平板臥推、提踵、舊的換動作對應、進行中的舊課表）開得起來也完成得了。 */
 import { test, expect, openApp, gotoTab, liveV4, readFixture, readRepo, seedState, NOW_ISO } from './helpers.js';
 
 const GYM = JSON.parse(readRepo('data/gym.json'));
-const SEARCH = /^https:\/\/www\.youtube\.com\/results\?search_query=/;
+const VIDEOS = JSON.parse(readRepo('data/videos.json'));
+const SHORT = (id) => `https://www.youtube.com/shorts/${VIDEOS.items.find((v) => v.id === id).youtubeId}`;
 
-test('上半身課表卡：約 43 分、肩 5 組、背 5 組、改版說明；反向飛鳥開 YouTube 搜尋，其他 6 個還是 Short', async ({ page }) => {
+test('上半身課表卡：約 43 分、肩 5 組、背 5 組、改版說明；7 個動作（含反向飛鳥）都開 Short，沒有 YouTube 搜尋', async ({ page }) => {
   await openApp(page);
   await gotoTab(page, 's-gym');
   const body = page.locator('#gym-body');
@@ -27,19 +28,26 @@ test('上半身課表卡：約 43 分、肩 5 組、背 5 組、改版說明；�
   await expect(rows.nth(2)).toContainText('3 組 × 10–15 下');
   await expect(rows.nth(5)).toContainText('1 組 × 10–15 下');
   await expect(rows.nth(4)).toContainText('反向飛鳥（後三角）');
-  await expect(rows.nth(4).locator('a.thumb.thumb-search')).toHaveAttribute('href', /search_query=reverse%20pec%20deck/);
-  await expect(rows.nth(4).locator('.video-link')).toHaveAttribute('href', SEARCH);
-  await expect(body.locator('.list').first().locator('a.thumb')).toHaveCount(7);
-  await expect(body.locator('.list').first().locator('a.thumb-search')).toHaveCount(1);
+  await expect(rows.nth(4).locator('a.thumb')).toHaveAttribute('href', SHORT('reverse-fly'));
+  await expect(rows.nth(4).locator('a.thumb img')).toHaveAttribute('src', /i\.ytimg\.com\/vi\/7tgx6QHB0-A\//);
+  await expect(rows.nth(4).locator('.video-link')).toHaveAttribute('href', SHORT('reverse-fly'));
+  await expect(body.locator('.list').first().locator('a.thumb[href^="https://www.youtube.com/shorts/"]')).toHaveCount(7);
+  await expect(page.locator('a[href*="search_query"]')).toHaveCount(0);
   await expect(body.locator('.list').first()).not.toContainText('平板臥推');
-  // 進行中的課：反向飛鳥一樣有搜尋入口
+  // 進行中的課：反向飛鳥的縮圖一樣開 Short
   await page.click('#gym-start');
   await expect(page.locator('#session .ex')).toHaveCount(7);
   await expect(page.locator('#session tr[data-si]')).toHaveCount(14);
-  await expect(page.locator('#session .ex').nth(4).locator('.ex-head a.thumb-search')).toHaveAttribute('href', SEARCH);
+  await expect(page.locator('#session .ex').nth(4).locator('.ex-head a.thumb')).toHaveAttribute('href', SHORT('reverse-fly'));
+  // 換動作清單：反向飛鳥的 3 個備用（面拉、啞鈴、滑輪）各有 Short 連結
+  await page.locator('#session .ex').nth(4).locator('[data-swap]').click();
+  const sp = page.locator('#session .swap-panel');
+  await expect(sp.locator('.swap-demo a')).toHaveCount(3);
+  for (const [i, id] of ['face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly'].entries()) await expect(sp.locator('.swap-demo a').nth(i)).toHaveAttribute('href', SHORT(id));
+  await expect(page.locator('a[href*="search_query"]')).toHaveCount(0);
 });
 
-test('腿日：小腿是腿推機小腿推；按「換」的 3 個備用都不是提踵、各有示範搜尋；時間與改版前相同', async ({ page }) => {
+test('腿日：小腿是腿推機小腿推；按「換」的 3 個備用都不是提踵、各有示範 Short；時間與改版前相同', async ({ page }) => {
   await openApp(page);
   await gotoTab(page, 's-gym');
   await page.click('[data-gym-type="lower"]');
@@ -50,7 +58,7 @@ test('腿日：小腿是腿推機小腿推；按「換」的 3 個備用都不�
   await expect(body.locator('.change-note')).toContainText('腳尖農夫走');
   const calf = body.locator('.list').first().locator('.row').nth(2);
   await expect(calf).toContainText('腿推機小腿推');
-  await expect(calf.locator('a.thumb-search')).toHaveAttribute('href', /search_query=leg%20press%20calf/);
+  await expect(calf.locator('a.thumb')).toHaveAttribute('href', SHORT('leg-press-calf-press'));
   await page.click('[data-list-swap="leg-press-calf-press"]');
   const panel = body.locator('.swap-panel');
   await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
@@ -58,11 +66,16 @@ test('腿日：小腿是腿推機小腿推；按「換」的 3 個備用都不�
   expect(names.map((t) => t.trim())).toEqual(['腳尖農夫走', '脛前肌抬起（小腿前側）', '原地彈跳']);
   for (const n of names) expect(n).not.toContain('提踵');
   await expect(panel.locator('.swap-demo a')).toHaveCount(3);
-  for (const a of await panel.locator('.swap-demo a').all()) await expect(a).toHaveAttribute('href', SEARCH);
+  for (const [i, id] of ['tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'].entries()) {
+    await expect(panel.locator('.swap-demo a').nth(i)).toHaveAttribute('href', SHORT(id));
+    await expect(panel.locator('.swap-demo a').nth(i)).toHaveAttribute('target', '_blank');
+  }
+  await expect(page.locator('a[href*="search_query"]')).toHaveCount(0);
   // 換成脛前肌抬起：課表卡跟著換、預估時間不變
   await panel.locator('.swap-opt[data-alt="tibialis-raise"]').click();
   await expect(calf).toContainText('脛前肌抬起');
   await expect(calf).toContainText('已替換');
+  await expect(calf.locator('a.thumb')).toHaveAttribute('href', SHORT('tibialis-raise'));
   await expect(body.locator('.card-meta')).toHaveText('約 34 分');
   expect((await liveV4(page)).gym.swaps).toEqual({ 'leg-press-calf-press': 'tibialis-raise' });
 });

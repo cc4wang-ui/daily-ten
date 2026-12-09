@@ -6,7 +6,6 @@ import { icon } from './icons.js';
 
 export const SHORTS_BASE = 'https://www.youtube.com/shorts/';
 export const THUMB_BASE = 'https://i.ytimg.com/vi/';
-export const SEARCH_BASE = 'https://www.youtube.com/results?search_query=';
 
 export function videoFor(videos, id) {
   const it = (videos && Array.isArray(videos.items) ? videos.items : []).find((v) => v.id === id);
@@ -26,11 +25,8 @@ export function linkHtml(video, label = '看示範 Short') {
   if (!video) return '';
   return `<a class="video-link" href="${SHORTS_BASE}${esc(video.youtubeId)}" target="_blank" rel="noopener">${icon('play', { size: 16 })}${esc(label)}${Number.isFinite(video.views) ? ` <span class="muted">· ${esc(fmtViews(video.views))} 次觀看</span>` : ''}</a>`;
 }
-/* 沒有驗證過的 Short 時：開 YouTube 搜尋（2026-12-09）。只在使用者按下時連線；離線照文字口令做。 */
-export function searchUrl(query) { return SEARCH_BASE + encodeURIComponent(String(query || '')); }
-export function searchThumbHtml(query, { cls = 'thumb', label = '在 YouTube 找示範' } = {}) {
-  return `<a class="${cls} thumb-search" href="${esc(searchUrl(query))}" target="_blank" rel="noopener" aria-label="${esc(label)}"><span class="play">${icon('external')}</span></a>`;
-}
-export function searchLinkHtml(query, label = '在 YouTube 找示範') {
-  return `<a class="video-link" href="${esc(searchUrl(query))}" target="_blank" rel="noopener">${icon('external', { size: 16 })}${esc(label)}</a>`;
+/* 換動作清單裡每個備用動作的示範連結：data/videos.json 有同 id 的 Short 才顯示（2026-12-09 返工）。
+   之後只要在 videos.json 加資料，畫面就會出現，不用改程式。 */
+export function swapDemoHtml(video, name) {
+  return video ? `<p class="s swap-demo" style="margin:4px 0 8px">${linkHtml(video, `看「${name}」示範 Short`)}</p>` : '';
 }

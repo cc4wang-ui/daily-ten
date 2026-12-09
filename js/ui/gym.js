@@ -7,12 +7,12 @@ import { icon } from './icons.js';
 import { goTo } from './nav.js';
 import { summary, rules, gymData, videosData, swapsData, v4, commit, now } from './model.js';
 import { buildDraft, buildExercise, restSeconds, fmtDuration, templateFor, repsOf, estimateSeconds, focusSets } from '../game/gym.js';
-import { gymAlternatives, resolveGymTemplate, demoQueryFor, activeSwapCounts } from '../game/swap.js';
+import { gymAlternatives, resolveGymTemplate, activeSwapCounts } from '../game/swap.js';
 import { sessionResult, gameDay, gymLabelFor } from '../game/core.js';
 import { addGymSession, removeGymSession, newId } from '../state/v4.js';
 import { isoLocal } from '../state/time.js';
 import { showToast, undoMs } from './toast.js';
-import { videoFor, thumbHtml, linkHtml, searchThumbHtml, searchLinkHtml } from './videos.js';
+import { videoFor, thumbHtml, linkHtml, swapDemoHtml } from './videos.js';
 import { confetti } from './celebrate.js';
 
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -28,19 +28,17 @@ export function sessionOpen() { return !$('session').hidden; }
 function swapPanelHtml(origId, currentId, origName) {
   const alts = gymAlternatives(swapsData(), origId);
   const restore = currentId !== origId ? `<button type="button" class="btn swap-opt" data-restore="1"><span class="swap-name">換回原動作：${esc(origName)}</span></button>` : '';
-  return `<div class="swap-panel"><p class="swap-title">換成備用動作（同肌群）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}</span><span class="swap-meta">${esc(String(a.sets))} 組 × ${esc(a.reps)} 下 · ${a.kind === 'compound' ? '複合' : '孤立'}</span><span class="swap-cue">${esc(a.cue)}</span></button>${a.demoQuery ? `<p class="s swap-demo" style="margin:4px 0 8px">${searchLinkHtml(a.demoQuery, `在 YouTube 找「${a.name}」示範`)}</p>` : ''}`).join('')}</div>`;
+  return `<div class="swap-panel"><p class="swap-title">換成備用動作（同肌群）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}</span><span class="swap-meta">${esc(String(a.sets))} 組 × ${esc(a.reps)} 下 · ${a.kind === 'compound' ? '複合' : '孤立'}</span><span class="swap-cue">${esc(a.cue)}</span></button>${swapDemoHtml(videoFor(videosData(), a.id), a.name)}`).join('')}</div>`;
 }
 function wireSwapPanel(scope, onPick) {
   scope.querySelectorAll('.swap-opt[data-alt]').forEach((b) => { b.onclick = () => onPick(b.dataset.alt); });
   scope.querySelectorAll('.swap-opt[data-restore]').forEach((b) => { b.onclick = () => onPick(null); });
 }
 
-/* 示範入口：有驗證過的 Short 用 Short；沒有就用 data 的 demoQuery 開 YouTube 搜尋（2026-12-09）。 */
+/* 示範入口：data/videos.json 有查證過的 Short 就開 Short；沒有就是色塊（照文字口令做）。 */
 function demoThumb(id, name) {
   const v = videoFor(videosData(), id);
-  if (v) return thumbHtml(v, { label: `看 ${name} 示範` });
-  const q = demoQueryFor(id, gymData(), swapsData());
-  return q ? searchThumbHtml(q, { label: `在 YouTube 找 ${name} 示範` }) : thumbHtml(null);
+  return thumbHtml(v, { label: `看 ${name} 示範` });
 }
 
 export function renderGym() {
@@ -72,9 +70,8 @@ export function renderGym() {
   const list = `<h3 class="section-title">${esc(tpl.label)} 課表</h3><section class="card"><div class="list">${tpl.exercises.map((e, i) => {
     const eff = effList[i];
     const v = videoFor(videosData(), eff.id);
-    const q = v ? null : demoQueryFor(eff.id, G, swapsData());
     const panel = listSwapOpen === e.id ? swapPanelHtml(e.id, eff.id, e.name) : '';
-    return `<div class="row">${demoThumb(eff.id, eff.name)}<div class="body"><p class="t">${i + 1}. ${esc(eff.name)}${eff.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="s">${esc(String(eff.sets))} 組 × ${esc(eff.reps)} 下 · ${eff.kind === 'compound' ? '複合' : '孤立'}</p>${v ? `<p class="s" style="margin-top:6px">${linkHtml(v)}${eff.alt && videoFor(videosData(), eff.alt) ? ` ${linkHtml(videoFor(videosData(), eff.alt), '腿推示範')}` : ''}</p>` : q ? `<p class="s" style="margin-top:6px">${searchLinkHtml(q)}</p>` : ''}</div><button type="button" class="btn btn-sm swap-btn" data-list-swap="${esc(e.id)}" aria-label="換 ${esc(eff.name)}">換</button></div>${panel}`;
+    return `<div class="row">${demoThumb(eff.id, eff.name)}<div class="body"><p class="t">${i + 1}. ${esc(eff.name)}${eff.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="s">${esc(String(eff.sets))} 組 × ${esc(eff.reps)} 下 · ${eff.kind === 'compound' ? '複合' : '孤立'}</p>${v ? `<p class="s" style="margin-top:6px">${linkHtml(v)}${eff.alt && videoFor(videosData(), eff.alt) ? ` ${linkHtml(videoFor(videosData(), eff.alt), '腿推示範')}` : ''}</p>` : ''}</div><button type="button" class="btn btn-sm swap-btn" data-list-swap="${esc(e.id)}" aria-label="換 ${esc(eff.name)}">換</button></div>${panel}`;
   }).join('')}</div>${G.changeNotes && G.changeNotes[tpl.type] ? `<p class="small change-note" style="margin:12px 0 0"><span class="tag gym">改版</span> ${esc(G.changeNotes[tpl.type])}</p>` : ''}<p class="small" style="margin:12px 0 0">${esc(isHome ? G.homeGeneral : G.general)}</p></section>`;
   const days = v4().settings.gymDays || [];
   const swapCount = activeSwapCounts(v4().gym.swaps, v4().stretch.swaps, swapsData()).total;

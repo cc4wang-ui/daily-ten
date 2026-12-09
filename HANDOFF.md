@@ -1,5 +1,7 @@
 # Daily Ten — 下一個對話接手
 
+2026-12-09 返工：D33 的 8 個新動作示範改成查證過的 YouTube Short，CACHE v47。先讀 PROJECT_STATE.md 第一段、runs/demo-shorts/contract.md、runs/demo-shorts/reports/videos.md。開發環境要用「Daily Ten 開發（含 YouTube）」，連不到 YouTube 就自己申請開網路。留給 Cross 真機確認：反向飛鳥、腿推機小腿推的縮圖點下去開 YouTube App 的 Short。範圍二（77 個從來沒有示範的備用動作）另開 PR。
+
 2026-12-09 肩背加強＋小腿不用提踵機（D33）已做完，CACHE v46。先讀 PROJECT_STATE.md 第一段、runs/shoulder-back-calf/contract.md、reports/qa-shoulder-back-2.md（第 1 輪：reports/qa-shoulder-back-1.md）。留給 Cross 真機確認：健身房頁課表卡第二行有「約 43 分 · 肩 5 組 · 背 5 組」、反向飛鳥與腿推機小腿推的「在 YouTube 找示範」會開 YouTube App、實際練一堂的時間有沒有變長。下一輪可做（都要先問 Cross）：允許開發環境連 YouTube 後替 2 個新動作補驗證過的 Short；超級組（側平舉＋反向飛鳥）把手臂加回來而不加時間；每週肩背組數放進進度頁。
 
 2026-12-05 v45：修「顯示 v44 卻跑舊程式」（見 PROJECT_STATE.md 第一段）。活力訓練那一段的 CACHE 以 v45 為準。留給 Cross 真機確認：設定頁最下面是 v45，而且有「活力訓練」卡。

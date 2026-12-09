@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { gameDay, weekStartOf, levelFromXp, sessionResult, summarize, estimate1RM, pickCoachLine } from '../js/game/core.js';
 import { defaultV4, parseV4, ensureV4, logStretch, migrateLegacy } from '../js/state/v4.js';
 import { buildDraft, buildExercise, progression, templateFor, setCount, restSeconds, repsOf, estimateSeconds, focusSets } from '../js/game/gym.js';
-import { gymAlternatives, stretchAlternatives, resolveGymTemplate, resolveStretchItem, applyStretchSwaps, validateSwaps, cleanSwapMap, demoQueryFor, activeSwapCounts } from '../js/game/swap.js';
+import { gymAlternatives, stretchAlternatives, resolveGymTemplate, resolveStretchItem, applyStretchSwaps, validateSwaps, cleanSwapMap, activeSwapCounts } from '../js/game/swap.js';
 import { pickTask, candidates } from '../js/game/explore.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url), 'utf8'));
@@ -234,15 +234,7 @@ test('資料檔一致：伸展 900／300 秒、每個動作與伸展項目都有
   assert.equal(full, rules.stretch.fullMinutes * 60);
   assert.equal(short, rules.stretch.shortMinutes * 60);
   const ids = new Set(videos.items.filter((v) => typeof v.youtubeId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v.youtubeId)).map((v) => v.id));
-  /* 2026-12-09（D33）：課表新動作在這個環境驗證不了 Short，改用 demoQuery 開 YouTube 搜尋。
-     其他動作仍要有驗證過的 Short；只靠搜尋的動作固定是這兩個，名單變長就會失敗。 */
-  const searchOnly = [];
-  for (const e of [...gymData.templates.upper, ...gymData.templates.lower]) {
-    if (ids.has(e.id)) continue;
-    assert.ok(typeof e.demoQuery === 'string' && e.demoQuery.length > 3, `缺示範：${e.id}`);
-    searchOnly.push(e.id);
-  }
-  assert.deepEqual(searchOnly, ['reverse-fly', 'leg-press-calf-press']);
+  for (const e of [...gymData.templates.upper, ...gymData.templates.lower, ...(gymData.templates.home || [])]) assert.ok(ids.has(e.id), `缺示範 Short：${e.id}`);
   for (const s of stretchData.items) assert.ok(ids.has(s.id), `缺示範：${s.id}`);
   assert.ok(videos.items.every((v) => Number.isInteger(v.views) && v.views > 0 && v.shortsStatus === 200));
 });
@@ -480,7 +472,6 @@ test('D33 小腿：主動作不需要提踵機，備用 ≥3 個而且都不是�
   for (const a of alts) {
     assert.ok(!/提踵|calf-raise/.test(`${a.name} ${a.id}`), `${a.id} 還是提踵`);
     assert.ok(/不是提踵/.test(a.cue), `${a.id} 口令沒說明`);
-    assert.ok(typeof a.demoQuery === 'string' && a.demoQuery.length > 3, `${a.id} 沒有示範搜尋字`);
   }
   assert.equal(gymAlternatives(swaps, 'calf-raise').length, 0, '舊的提踵備用表已移除');
 });
@@ -515,16 +506,18 @@ test('D33 舊資料：舊的換動作對應（平板臥推、提踵）不影響�
   assert.equal(cleaned.gym.draft.exercises[1].id, 'calf-raise');
 });
 
-test('D33 示範搜尋字：課表新動作與小腿／後三角備用都找得到，有 Short 的動作不需要', () => {
-  assert.equal(demoQueryFor('reverse-fly', gymData, swaps), 'reverse pec deck rear delt fly form');
-  assert.equal(demoQueryFor('leg-press-calf-press', gymData, swaps), 'leg press calf raise form');
-  assert.equal(demoQueryFor('tibialis-raise', gymData, swaps), 'tibialis raise wall');
-  assert.equal(demoQueryFor('face-pull', gymData, swaps), 'cable face pull form');
-  assert.equal(demoQueryFor('incline-db-press', gymData, swaps), null);
-  assert.equal(demoQueryFor('不存在', gymData, swaps), null);
-  assert.equal(demoQueryFor(null, gymData, swaps), null);
-  assert.equal(demoQueryFor('tibialis-raise', null, null), null);
-  for (const a of gymAlternatives(swaps, 'reverse-fly')) assert.ok(a.demoQuery, `${a.id} 沒有示範搜尋字`);
+test('返工 2026-12-09：D33 的 8 個動作都有查證過的 Short（反向飛鳥、腿推機小腿推＋小腿／後三角備用）', () => {
+  const byId = new Map(videos.items.map((v) => [v.id, v]));
+  const d33 = ['reverse-fly', 'leg-press-calf-press', ...gymAlternatives(swaps, 'reverse-fly').map((a) => a.id), ...gymAlternatives(swaps, 'leg-press-calf-press').map((a) => a.id)];
+  assert.equal(d33.length, 8);
+  for (const id of d33) {
+    const v = byId.get(id);
+    assert.ok(v, `${id} 沒有 Short`);
+    assert.match(v.youtubeId, /^[A-Za-z0-9_-]{11}$/);
+    assert.ok(Number.isInteger(v.views) && v.views > 0 && v.shortsStatus === 200 && v.thumbnailStatus === 200, `${id} 查核欄位不完整`);
+    assert.ok(Array.isArray(v.queries) && v.queries.length >= 2, `${id} 查詢字少於 2 個`);
+    assert.ok(Array.isArray(v.alternates) && v.alternates.length >= 1, `${id} 沒有備選`);
+  }
 });
 
 test('D33 只用體重的小腿備用（原地彈跳、脛前肌抬起）：做到頂端時建議換難一點的做法，不寫加幾 kg', () => {
