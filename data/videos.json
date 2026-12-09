@@ -1309,30 +1309,35 @@
     {
       "id": "pike-hold-press",
       "zh": "椅子屈體推",
-      "youtubeId": "gOK3XC8Iins",
-      "title": "HSPU Progression - Box Pike Push Up on Feet",
-      "channel": "Innerbloom CrossFit",
-      "views": 108021,
-      "viewsText": "108,021 views",
+      "youtubeId": "MCBTDomXANM",
+      "title": "How to do elevated pike pushups",
+      "channel": "Mark Moser",
+      "views": 37246,
+      "viewsText": "37,246 views",
       "lengthText": null,
       "queries": [
         "elevated pike push up",
         "feet elevated pike push up",
         "pike push up feet on chair"
       ],
-      "checkedAt": "2026-12-09T11:00:00+00:00",
+      "checkedAt": "2026-12-09T11:30:00+00:00",
       "shortsStatus": 200,
       "thumbnailStatus": 200,
       "alternates": [
+        {
+          "youtubeId": "gOK3XC8Iins",
+          "title": "HSPU Progression - Box Pike Push Up on Feet",
+          "views": 108021
+        },
         {
           "youtubeId": "3d-xLoUAP0o",
           "title": "Elevated Pike Push-ups - Calisthenics Short",
           "views": 52609
         },
         {
-          "youtubeId": "MCBTDomXANM",
-          "title": "How to do elevated pike pushups",
-          "views": 37246
+          "youtubeId": "2-yCx001XdA",
+          "title": "Chair- pike push ups",
+          "views": 5601
         }
       ]
     },

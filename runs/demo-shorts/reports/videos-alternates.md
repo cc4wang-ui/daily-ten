@@ -144,3 +144,17 @@
 把關列為「沒證實」的兩筆維持原選：
 - `barbell-rdl`：`g5u75sgpn04`（4.79M）4 格中 3 格槓片放在地上、膝蓋彎很多，比較像傳統硬舉；口令是「下到小腿中段」，不採用。
 - `step-up`：口令指定椅子（居家沒有跳箱）。`S9uzCELLo_0`（501K）踩的是箱子，不採用。
+
+### 把關第 2 輪後的修正（2026-12-09）
+
+驗收（`reports/qa-demo-shorts-alts-2.md`）判 FAIL：上一輪用「口令指定椅子」否決 step-up 的跳箱片，同一條規則套到 `pike-hold-press`，它選中的卻是跳箱片。
+
+定案的規則：居家動作的口令寫椅子，示範就要用椅子或家裡有的東西，不用健身房跳箱。理由：居家課是給沒有健身房時用的（D31）。
+
+| id | 原本 | 改用 | 頻道 | 觀看數 | 查證 |
+|---|---|---|---|---:|---|
+| pike-hold-press | `gOK3XC8Iins`（108,021，健身房跳箱） | `MCBTDomXANM` How to do elevated pike pushups | Mark Moser | 37,246 | `/shorts` 200、縮圖 200；4 格都是腳放在家裡的布面椅子上做屈體推，字卡「Elevated Pike Pushups」 |
+
+- `3d-xLoUAP0o`（52,609）腳放在戶外水泥台，不是椅子，不採用。
+- 木椅版 `2-yCx001XdA`（5,601）加進 `alternates`。
+- `step-up` 照上一輪維持椅子版 `qHkyUJSQqc8`。
