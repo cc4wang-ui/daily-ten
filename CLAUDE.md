@@ -192,6 +192,7 @@ M1 一次把 v3 欄位建好（空值），避免 M2 再升 v4。
 - 匯入會覆蓋 → 必須先預覽差異並二次確認。
 - 跨時區：時間存 ISO 含 offset，遊戲日以當地時間計。
 - 舊版 SW 快取的 App 會把 `version` 改回 2（D12）。
+- 開發環境連不到需要的網站（2026-12-09，例：YouTube 查示範 Short）：代理自己申請開網路（`get_environment` → `update_environment`／`create_environment`），不把示範降級成搜尋連結，也不把「要不要開」丟給 Cross（Cross 2026-12-09：「代理自己開網路沒問題」）。
 - CDN 新舊混合（2026-12-05）：部署後約 10 分鐘內 CDN 可能還回舊檔。`sw.js` 預快取一律用 `?v=<版號>` 抓檔，不可改回 `cache.addAll`。上線驗收不能只看 `sw.js` 的版號：要從上一版升級一次，並確認新功能的畫面元素存在。
 
 ## 11. 台灣繁中用語表（`tools/jev/zh-tw-glossary.json` 為機器可讀版）
