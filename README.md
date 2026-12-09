@@ -14,7 +14,7 @@ Cross 的個人習慣遊戲（PWA，無帳號、離線可用、資料只在裝�
 
 活力訓練（選用模組，預設關閉，D32）：設定 → 活力訓練 → 開啟後，今日頁出現入口卡。內容有安全檢查、今日任務、教學卡、三個計時引導、小測驗與進度圖。只給 XP，不算連續天數與三環。數字在 `data/vitality.json`，計算在 `js/game/vitality.js`。一般性參考，不是醫療建議。
 
-示範影片：每個健身房動作與伸展項目各 1 支 YouTube Short，是搜尋結果中相關且觀看數最高者（`data/videos.json` 記錄觀看數、頻道、查核時間；研究方法見 `runs/redo-v1/reports/videos.md`）。D33 的反向飛鳥、腿推機小腿推與 6 個備用動作 2026-12-09 補上查證過的 Short（`runs/demo-shorts/reports/videos.md`）；換動作清單裡的備用動作有 Short 就顯示示範連結。影片在 YouTube 開啟，不內嵌；離線時照文字口令做。
+示範影片：每個健身房動作與伸展項目各 1 支 YouTube Short，是搜尋結果中相關且觀看數最高者（`data/videos.json` 記錄觀看數、頻道、查核時間；研究方法見 `runs/redo-v1/reports/videos.md`）。D33 的反向飛鳥、腿推機小腿推與 6 個備用動作 2026-12-09 補上查證過的 Short（`runs/demo-shorts/reports/videos.md`）；換動作清單裡的 77 個備用動作（健身房 53、伸展 24）也補上查證過的 Short（`runs/demo-shorts/reports/videos-alternates.md`），每個備用下面都有示範連結。影片在 YouTube 開啟，不內嵌；離線時照文字口令做。
 
 正式網址：`https://daily-ten-app.vercel.app/`（Vercel 轉送 GitHub Pages，main merge 即更新；見 `docs/DEPLOY.md`）。
 
