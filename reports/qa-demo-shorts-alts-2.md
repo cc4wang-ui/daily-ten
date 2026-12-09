@@ -110,3 +110,21 @@
 - [ ] 伸展 › 下犬＋兒童式 › 換動作 › 點「看「兒童式」示範 Short」→ 開 YouTube App 的 Short（第 2 輪換的那支）。
 - [ ] 健身房 › 上半身 › 側平舉 › 換動作 › 點器械側平舉的示範 → 開 Short，不是搜尋頁。
 - [ ] 健身房 › 居家 › 彈力帶坐姿划船 › 換動作 → 點任一個備用的示範 → 開 Short。
+
+## 第 2 輪 FLIP 確認（@ `f92f614`）
+
+**最終 VERDICT：PASS**
+
+只檢查 FLIP 條件和有沒有新的阻擋問題，不是完整重驗。
+
+| 檢查 | 結果 | 證據 |
+|---|---|---|
+| `/shorts/MCBTDomXANM` | 200，沒有轉址 | `curl -w '%{http_code}|%{redirect_url}'` → `200|` |
+| 縮圖 | 200 | `i.ytimg.com/vi/MCBTDomXANM/hqdefault.jpg` → 200 |
+| youtubeId 不重複 | 是 | 115 筆、115 個不同 youtubeId；`MCBTDomXANM` 只出現 1 次 |
+| 影格符合口令 | 是 | 4 格都是腳放在家裡有靠背的布面椅子上、屁股抬高、頭往雙手之間降下；字卡「Elevated Pike Pushups」「Walk your hands towards your feet until your torso is about vertical」「press up (not back, but up)」。符合「雙腳放椅子上、屁股抬高，頭往雙手之間降下去再推起」 |
+| `826ff87` 之後 `data/videos.json` 只動 `pike-hold-press` | 是 | 逐筆比對：只有 `pike-hold-press` 改變；115 筆、順序、頂層欄位（version、method）都沒變；這筆的欄位和其他筆相同；`gOK3XC8Iins` 移到 `alternates`，`2-yCx001XdA` 也加進去 |
+| 椅子規則和其他筆一致 | 是 | 居家動作口令提到椅子的，示範都用椅子或家裡有的東西：`step-up` 椅子、`pike-hold-press` 椅子、`incline-push-up` 桌緣、`standing-figure-four` 扶桌。`bulgarian-split-squat` 是健身房的備用，不在這條規則內 |
+| 新的阻擋問題（跑不起來或資料壞掉） | 沒有 | `check-repo：通過（…CACHE daily-ten-v48，main 為 v47）`；單元 86 pass／0 fail；`qa-demo-shorts-alts`＋`alt-demos`＋`qa-shoulder-back` 35 passed；CI run 48290472147 @ `f92f614` success |
+
+上面「沒有證明的事」照舊成立：只看了 4 張影格；也沒有證明 `MCBTDomXANM` 是所有椅子版裡觀看數最高的，我只搜尋了 6 組關鍵字。
