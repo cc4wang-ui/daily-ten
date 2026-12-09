@@ -135,7 +135,7 @@ test('QA-H3 進行中：休息秒數（複合 90／孤立 60）、加一組、�
   await expect(page.locator('#rest-t')).toHaveText('2:00');
   // 加一組：休息 bar 還在、沒有 kg 欄
   await page.locator('#session .ex').nth(0).locator('[data-add]').click();
-  await expect(page.locator('#session .ex').nth(0).locator('tr[data-si]')).toHaveCount(4);
+  await expect(page.locator('#session .ex').nth(0).locator('tr[data-si]')).toHaveCount(GYM.templates.home[0].sets + 1); // D33 起伏地挺身 2 組
   await expect(page.locator('#rest')).toBeVisible();
   await expectNoKg(page, '#session');
   // 先離開再回來：休息倒數還在

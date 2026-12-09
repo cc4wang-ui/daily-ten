@@ -107,9 +107,9 @@ test('+30 秒與略過仍正常；第二組勾選重啟倒數', async ({ page })
 
 test('休息中按完成訓練：已完成的課不帶 rest，#rest 不殘留', async ({ page }) => {
   await startSession(page);
-  // 勾滿 7 組（14 組的一半，達 partial 門檻；只勾 1 組時 finish 會拒絕）
+  // 勾滿 8 組（D33 起上半身 15 組，一半無條件進位＝8，達 partial 門檻；只勾 1 組時 finish 會拒絕）
   const rows = page.locator('#session tr[data-si]');
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     const r = rows.nth(i);
     await r.locator('input[data-k=weight]').fill('20');
     await r.locator('input[data-k=reps]').fill('8');

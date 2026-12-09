@@ -100,6 +100,11 @@
     "homeCompoundSec": 90,
     "homeIsolationSec": 60
   },
+  "estimate": {
+    "workSecPerSet": 40,
+    "setupSecPerExercise": 60,
+    "_note": "課表預估時間（不含熱身）：每組做的時間＋該組休息（rest）＋每個動作的準備時間。只用來比較改版前後與顯示「約 N 分」，不是計時器。"
+  },
   "progression": {
     "upperIncrementKg": 2.5,
     "lowerIncrementKg": 5,

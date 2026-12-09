@@ -84,7 +84,7 @@ test('健身房課表預覽換動作：換完下次開課就用備用動作', as
   await row.locator('[data-list-swap]').click();
   const panel = page.locator('#gym-body .swap-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
+  await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(4); // D33：平板臥推變成上斜臥推的第 4 個備用
   await panel.locator('.swap-opt[data-alt="incline-machine-press"]').click();
   await expect(page.locator('#gym-body .row').first()).toContainText('上斜器械推胸');
   await expect(page.locator('#gym-body .row').first()).toContainText('已替換');
@@ -98,28 +98,28 @@ test('健身房課表預覽換動作：換完下次開課就用備用動作', as
 
 test('健身房進行中換動作：換完寫進 draft、重整後還在、能換回來', async ({ page }) => {
   await startSession(page);
-  const card = page.locator('#session .ex').nth(1); // 平板臥推
-  await expect(card.locator('.name')).toContainText('平板臥推');
+  const card = page.locator('#session .ex').nth(1); // 滑輪下拉（D33 起第 2 個動作）
+  await expect(card.locator('.name')).toContainText('滑輪下拉');
   await card.locator('[data-swap]').click();
   const panel = page.locator('#session .swap-panel');
   await expect(panel).toBeVisible();
   await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
-  await panel.locator('.swap-opt[data-alt="dumbbell-bench-press"]').click();
-  await expect(card.locator('.name')).toContainText('啞鈴臥推');
+  await panel.locator('.swap-opt[data-alt="machine-pulldown"]').click();
+  await expect(card.locator('.name')).toContainText('器械下拉');
   await expect(card.locator('.name')).toContainText('已替換');
   const v4 = await liveV4(page);
-  expect(v4.gym.swaps).toEqual({ 'bench-press': 'dumbbell-bench-press' });
-  expect(v4.gym.draft.exercises[1].id).toBe('dumbbell-bench-press');
-  expect(v4.gym.draft.exercises[1].swappedFrom).toBe('bench-press');
+  expect(v4.gym.swaps).toEqual({ 'lat-pulldown': 'machine-pulldown' });
+  expect(v4.gym.draft.exercises[1].id).toBe('machine-pulldown');
+  expect(v4.gym.draft.exercises[1].swappedFrom).toBe('lat-pulldown');
   // 重整再回來：還是換完的動作
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
   await page.click('#gym-resume');
-  await expect(page.locator('#session .ex').nth(1).locator('.name')).toContainText('啞鈴臥推');
+  await expect(page.locator('#session .ex').nth(1).locator('.name')).toContainText('器械下拉');
   // 換回原動作
   await page.locator('#session .ex').nth(1).locator('[data-swap]').click();
   await page.locator('#session .swap-opt[data-restore]').click();
-  await expect(page.locator('#session .ex').nth(1).locator('.name')).toContainText('平板臥推');
+  await expect(page.locator('#session .ex').nth(1).locator('.name')).toContainText('滑輪下拉');
   expect((await liveV4(page)).gym.swaps).toEqual({});
 });
 
@@ -161,17 +161,20 @@ test('已完成組數的動作要換：先問一次，答應才換、組數清�
 test('換過動作的課能完成：備用動作的組數照算、紀錄寫備用動作', async ({ page }) => {
   await startSession(page);
   await page.locator('#session .ex').nth(1).locator('[data-swap]').click();
-  await page.locator('#session .swap-opt[data-alt="machine-chest-press"]').click();
-  // 7 個動作各勾 1 組（達 partial 門檻），再按完成
+  await page.locator('#session .swap-opt[data-alt="machine-pulldown"]').click();
+  // 7 個動作各勾 1 組，側平舉多勾 1 組＝8 組（D33 起 15 組的一半進位，達 partial 門檻），再按完成
   for (let ei = 0; ei < 7; ei++) await checkSet(page, ei);
+  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('input[data-k=weight]').fill('20');
+  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('input[data-k=reps]').fill('8');
+  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('.ok').click();
   await page.click('#ss-finish');
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#sheet')).toContainText('完成');
   await page.click('#gs-ok');
   const st = await storedState(page);
   const session = st.v4.gym.sessions[0];
-  expect(session.exercises[1].id).toBe('machine-chest-press');
-  expect(session.exercises[1].name).toBe('器械推胸');
+  expect(session.exercises[1].id).toBe('machine-pulldown');
+  expect(session.exercises[1].name).toBe('器械下拉');
 });
 
 test('伸展引導暫停中略過：顯示立刻是新項目、最後一項紀錄秒數正確（B1 迴歸）', async ({ page }) => {

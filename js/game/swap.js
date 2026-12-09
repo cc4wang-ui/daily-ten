@@ -100,3 +100,17 @@ export function cleanSwapMap(swapsMap, kind, swaps) {
   }
   return out;
 }
+
+/* 示範搜尋字（2026-12-09）：沒有驗證過 Short 的動作（課表新動作與部分備用）在 data 裡帶 demoQuery，
+   畫面用它開 YouTube 搜尋。先找課表動作，再找備用；都沒有回 null。 */
+export function demoQueryFor(id, gym, swaps) {
+  if (typeof id !== 'string' || !id) return null;
+  const tpls = isObj(gym) && isObj(gym.templates) ? Object.values(gym.templates).flat() : [];
+  const hit = tpls.find((e) => isObj(e) && e.id === id);
+  if (hit) return typeof hit.demoQuery === 'string' && hit.demoQuery ? hit.demoQuery : null;
+  for (const list of Object.values(isObj(swaps) && isObj(swaps.gym) ? swaps.gym : {})) {
+    const alt = Array.isArray(list) ? list.find((a) => isObj(a) && a.id === id) : null;
+    if (alt) return typeof alt.demoQuery === 'string' && alt.demoQuery ? alt.demoQuery : null;
+  }
+  return null;
+}
