@@ -28,6 +28,8 @@ STOP 條件：
 
 保留事項：新增規則或關卡（🔒，只提案不做）：① check-repo 加「資料出現 demoQuery 就失敗」；② CLAUDE.md §10 加「開發環境連不到 YouTube 時，代理自己申請開網路，不退回搜尋連結」。開 YouTube 網路權限已由 Cross 在核准畫面同意。
 
+Cross 2026-12-09 回覆：「代理自己開網路沒問題」「不擋下」→ ② 寫進 CLAUDE.md §10；① 撤回，check-repo 不加這道關卡。
+
 授權範圍：daily-ten repo（資料、畫面、測試、檢查腳本、文件）、開發環境連 YouTube 查資料。
 
 前例：`runs/redo-v1/reports/videos.md`（D29 選片方法與 22 支 Short）、`runs/shoulder-back-calf/contract.md`（D33）。
