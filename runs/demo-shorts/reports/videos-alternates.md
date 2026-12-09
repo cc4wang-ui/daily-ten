@@ -130,3 +130,17 @@
 | child-pose | `YAmAET3Uomk`（= down-dog-child） | `CHk_NNL5cQU` Childs Pose Stretch | PostureFlow | 292,198 |
 
 原本選中的那支移到該筆的 `alternates` 第一個。
+
+### 把關第 1 輪後的修正（2026-12-09）
+
+驗收（`reports/qa-demo-shorts-alts-1.md`）判 `child-pose` FAIL：落選的 `VbeOZ8yH_4E` 觀看數比較高，也符合口令。落選理由「以對錯比較開場」和其他選片不一致：D29 與本表都有選中對錯片。
+
+| id | 原本 | 改用 | 頻道 | 觀看數 | 查證 |
+|---|---|---|---|---:|---|
+| child-pose | `CHk_NNL5cQU`（292,198） | `VbeOZ8yH_4E` Are you doing child’s pose wrong❌?? | Yoga.with.rishika | 448,474 | `/shorts` 200、縮圖 200；4 格中第 2–4 格是跪坐 → 往前趴 → 雙手往前放在墊上，符合口令 |
+
+`CHk_NNL5cQU` 移到 `alternates`。
+
+把關列為「沒證實」的兩筆維持原選：
+- `barbell-rdl`：`g5u75sgpn04`（4.79M）4 格中 3 格槓片放在地上、膝蓋彎很多，比較像傳統硬舉；口令是「下到小腿中段」，不採用。
+- `step-up`：口令指定椅子（居家沒有跳箱）。`S9uzCELLo_0`（501K）踩的是箱子，不採用。
