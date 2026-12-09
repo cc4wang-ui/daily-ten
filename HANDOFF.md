@@ -1,5 +1,7 @@
 # Daily Ten — 下一個對話接手
 
+2026-12-09 肩背加強＋小腿不用提踵機（D33）已做完，CACHE v46。先讀 PROJECT_STATE.md 第一段、runs/shoulder-back-calf/contract.md、reports/qa-shoulder-back-2.md（第 1 輪：reports/qa-shoulder-back-1.md）。留給 Cross 真機確認：健身房頁課表卡第二行有「約 43 分 · 肩 5 組 · 背 5 組」、反向飛鳥與腿推機小腿推的「在 YouTube 找示範」會開 YouTube App、實際練一堂的時間有沒有變長。下一輪可做（都要先問 Cross）：允許開發環境連 YouTube 後替 2 個新動作補驗證過的 Short；超級組（側平舉＋反向飛鳥）把手臂加回來而不加時間；每週肩背組數放進進度頁。
+
 2026-12-05 v45：修「顯示 v44 卻跑舊程式」（見 PROJECT_STATE.md 第一段）。活力訓練那一段的 CACHE 以 v45 為準。留給 Cross 真機確認：設定頁最下面是 v45，而且有「活力訓練」卡。
 
 2026-12-05 活力訓練（選用模組，D32）已做完，CACHE v44。先讀 PROJECT_STATE.md 第一段、runs/vitality-training/contract.md、reports/qa-vitality-1.md 與 qa-vitality-2.md。開啟方式：設定 → 活力訓練 → 開啟。留給 Cross 真機確認：骨盆底肌引導的圓圈與提示音、有氧引導跑 5 分鐘螢幕會不會自己暗掉、鎖螢幕再回來時間有沒有跟上。下一輪可做（都要先問 Cross）：有氧的每週 XP 上限、停－動進階加「至少 2 週」、安全檢查的「已取得醫師許可」、把活力訓練接進今日頁的「下一步」。

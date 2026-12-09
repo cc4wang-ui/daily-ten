@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gameDay, weekStartOf, levelFromXp, sessionResult, summarize, estimate1RM, pickCoachLine } from '../js/game/core.js';
 import { defaultV4, parseV4, ensureV4, logStretch, migrateLegacy } from '../js/state/v4.js';
-import { buildDraft, buildExercise, progression, templateFor, setCount, restSeconds, repsOf } from '../js/game/gym.js';
-import { gymAlternatives, stretchAlternatives, resolveGymTemplate, resolveStretchItem, applyStretchSwaps, validateSwaps, cleanSwapMap } from '../js/game/swap.js';
+import { buildDraft, buildExercise, progression, templateFor, setCount, restSeconds, repsOf, estimateSeconds, focusSets } from '../js/game/gym.js';
+import { gymAlternatives, stretchAlternatives, resolveGymTemplate, resolveStretchItem, applyStretchSwaps, validateSwaps, cleanSwapMap, demoQueryFor, activeSwapCounts } from '../js/game/swap.js';
 import { pickTask, candidates } from '../js/game/explore.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url), 'utf8'));
@@ -234,7 +234,15 @@ test('資料檔一致：伸展 900／300 秒、每個動作與伸展項目都有
   assert.equal(full, rules.stretch.fullMinutes * 60);
   assert.equal(short, rules.stretch.shortMinutes * 60);
   const ids = new Set(videos.items.filter((v) => typeof v.youtubeId === 'string' && /^[A-Za-z0-9_-]{11}$/.test(v.youtubeId)).map((v) => v.id));
-  for (const e of [...gymData.templates.upper, ...gymData.templates.lower]) assert.ok(ids.has(e.id), `缺示範：${e.id}`);
+  /* 2026-12-09（D33）：課表新動作在這個環境驗證不了 Short，改用 demoQuery 開 YouTube 搜尋。
+     其他動作仍要有驗證過的 Short；只靠搜尋的動作固定是這兩個，名單變長就會失敗。 */
+  const searchOnly = [];
+  for (const e of [...gymData.templates.upper, ...gymData.templates.lower]) {
+    if (ids.has(e.id)) continue;
+    assert.ok(typeof e.demoQuery === 'string' && e.demoQuery.length > 3, `缺示範：${e.id}`);
+    searchOnly.push(e.id);
+  }
+  assert.deepEqual(searchOnly, ['reverse-fly', 'leg-press-calf-press']);
   for (const s of stretchData.items) assert.ok(ids.has(s.id), `缺示範：${s.id}`);
   assert.ok(videos.items.every((v) => Number.isInteger(v.views) && v.views > 0 && v.shortsStatus === 200));
 });
@@ -343,12 +351,12 @@ test('換動作：defaultV4 與 fillMissing 有 swaps 欄位；舊資料不丟',
 });
 
 test('換動作：換過的課照常計分（sessionResult 不認動作 id）', () => {
-  const d = buildDraft('Upper A', gymData, [], rules, { id: 'g9', date: '2026-11-04', startedAt: '2026-11-04T18:00:00+09:00', swaps: { 'bench-press': 'dumbbell-bench-press' }, swapsData: swaps });
+  const d = buildDraft('Upper A', gymData, [], rules, { id: 'g9', date: '2026-11-04', startedAt: '2026-11-04T18:00:00+09:00', swaps: { 'lat-pulldown': 'machine-pulldown' }, swapsData: swaps });
   d.exercises.forEach((e) => e.sets.forEach((s) => { s.done = true; s.weight = 20; s.reps = 8; }));
   d.finishedAt = '2026-11-04T19:00:00+09:00';
   assert.equal(sessionResult(d, rules).result, 'complete');
   const cleaned = parseV4({ v4: { ...defaultV4(), gym: { sessions: [d], draft: null } } });
-  assert.equal(cleaned.gym.sessions[0].exercises[1].id, 'dumbbell-bench-press');
+  assert.equal(cleaned.gym.sessions[0].exercises[1].id, 'machine-pulldown');
   assert.equal(sum({ ...defaultV4(), gym: { sessions: [d], draft: null } }).xp.by.gym, 100);
 });
 
@@ -417,4 +425,121 @@ test('居家全身：建議只看次數（不提 kg）、休息秒數用居家�
   assert.equal(restSeconds('compound', rules), rules.rest.compoundSec);
   const d = buildDraft(HOME, gymData, [homeSession('h0', '2026-11-01', 9)], rules, { id: 'h2', date: '2026-11-04', startedAt: '2026-11-04T18:00:00+09:00' });
   assert.equal(d.type, 'home'); assert.equal(d.exercises[0].sets[0].reps, 9); assert.equal(repsOf({ exercises: d.exercises.map((e) => ({ sets: e.sets.map((x) => ({ ...x, done: true })) })) }), 9 * 18);
+});
+
+/* ---------- 肩背加強＋小腿不用提踵機（2026-12-09，D33；runs/shoulder-back-calf/contract.md） ---------- */
+/* 改版前的課表（main 7fcec83），只留算時間與組數需要的欄位。改版前沒有 muscle 欄位，肌群照新版同一套分類：
+   彈力帶開肩和反向飛鳥是同一種動作（手臂往兩側打開，主要練後三角），都算肩。 */
+const OLD = {
+  upper: [['chest', 2, 'compound'], ['chest', 2, 'compound'], ['shoulders', 2, 'isolation'], ['back', 2, 'compound'], ['back', 2, 'compound'], ['arms', 2, 'isolation'], ['arms', 2, 'isolation']],
+  lower: [['legs', '2–3', 'compound'], ['legs', '2–3', 'compound'], ['calves', '2–3', 'isolation'], ['legs', '2–3', 'isolation'], ['legs', '2–3', 'isolation'], ['legs', '2–3', 'isolation']],
+  home: [['chest', 3, 'compound'], ['back', 3, 'compound'], ['legs', 3, 'compound'], ['legs', 3, 'compound'], ['shoulders', 2, 'compound'], ['shoulders', 2, 'isolation'], ['core', 2, 'isolation']],
+};
+const oldTpl = (type) => OLD[type].map(([muscle, sets, kind]) => ({ muscle, sets, kind }));
+const sets = (type, muscle, tpl = gymData.templates[type]) => focusSets(tpl, [muscle]);
+
+test('D33 預估時間：每一類課都不比改版前長（同一公式）', () => {
+  assert.equal(estimateSeconds(oldTpl('upper'), rules, 'upper'), 2630);
+  assert.equal(estimateSeconds(oldTpl('lower'), rules, 'lower'), 2040);
+  assert.equal(estimateSeconds(oldTpl('home'), rules, 'home'), 2640);
+  for (const type of ['upper', 'lower', 'home']) {
+    const now = estimateSeconds(gymData.templates[type], rules, type), before = estimateSeconds(oldTpl(type), rules, type);
+    assert.ok(now <= before, `${type}：${now} 秒 > 改版前 ${before} 秒`);
+  }
+  assert.equal(estimateSeconds(gymData.templates.upper, rules, 'upper'), 2555);
+  assert.equal(estimateSeconds(gymData.templates.lower, rules, 'lower'), 2040);
+  assert.equal(estimateSeconds(gymData.templates.home, rules, 'home'), 2640);
+  assert.equal(estimateSeconds([], rules, 'upper'), 0);
+  assert.equal(estimateSeconds(gymData.templates.upper, { rest: rules.rest }, 'upper'), 2555, '沒有 estimate 規則時用預設 40／60 秒');
+});
+
+test('D33 肩、背分開算：上半身與居家的肩和背「各自」都比改版前多；讓出的是胸、手臂、核心', () => {
+  assert.deepEqual(gymData.focus.map((f) => [f.label, f.muscles]), [['肩', ['shoulders']], ['背', ['back']]]);
+  for (const type of ['upper', 'lower', 'home']) for (const e of gymData.templates[type]) assert.ok(['chest', 'back', 'shoulders', 'arms', 'legs', 'calves', 'core'].includes(e.muscle), `${e.id} 缺 muscle`);
+  const before = (type, m) => sets(type, m, oldTpl(type));
+  /* 上半身：肩 2→5、背 4→5；胸 4→2、手臂 4→2 */
+  assert.deepEqual(['shoulders', 'back', 'chest', 'arms'].map((m) => [before('upper', m), sets('upper', m)]), [[2, 5], [4, 5], [4, 2], [4, 2]]);
+  /* 居家：肩 4→5、背 3→4；胸 3→2、核心 2→1；腿不動 */
+  assert.deepEqual(['shoulders', 'back', 'chest', 'core', 'legs'].map((m) => [before('home', m), sets('home', m)]), [[4, 5], [3, 4], [3, 2], [2, 1], [6, 6]]);
+  for (const type of ['upper', 'home']) for (const m of ['shoulders', 'back']) assert.ok(sets(type, m) > before(type, m), `${type} ${m} 沒有增加`);
+  /* 一週 2 堂上半身：肩、背各 ≥10 組（改版前肩 4、背 8） */
+  assert.ok(2 * sets('upper', 'shoulders') >= 10 && 2 * sets('upper', 'back') >= 10);
+  assert.equal(focusSets(gymData.templates.lower, ['shoulders', 'back']), 0, '腿日不動');
+  assert.equal(gymData.templates.upper.length, 7);
+  assert.ok(!gymData.templates.upper.some((e) => e.id === 'bench-press'), '平板臥推移出課表');
+  assert.equal(focusSets(null, ['back']), 0);
+});
+
+test('D33 小腿：主動作不需要提踵機，備用 ≥3 個而且都不是提踵', () => {
+  const calf = gymData.templates.lower.filter((e) => e.muscle === 'calves');
+  assert.equal(calf.length, 1);
+  assert.equal(calf[0].id, 'leg-press-calf-press');
+  assert.ok(!/提踵/.test(calf[0].name) && /腿推機/.test(calf[0].cue));
+  const alts = gymAlternatives(swaps, calf[0].id);
+  assert.ok(alts.length >= 3);
+  for (const a of alts) {
+    assert.ok(!/提踵|calf-raise/.test(`${a.name} ${a.id}`), `${a.id} 還是提踵`);
+    assert.ok(/不是提踵/.test(a.cue), `${a.id} 口令沒說明`);
+    assert.ok(typeof a.demoQuery === 'string' && a.demoQuery.length > 3, `${a.id} 沒有示範搜尋字`);
+  }
+  assert.equal(gymAlternatives(swaps, 'calf-raise').length, 0, '舊的提踵備用表已移除');
+});
+
+test('D33 平板臥推變成上斜臥推的備用：換過去時舊的平板臥推紀錄照樣預填', () => {
+  const alt = gymAlternatives(swaps, 'incline-db-press').find((a) => a.id === 'bench-press');
+  assert.ok(alt, '上斜臥推的備用有平板臥推');
+  const prev = { id: 'g0', date: '2026-11-02', label: 'Upper A', type: 'upper', startedAt: '2026-11-02T18:00:00+09:00', finishedAt: '2026-11-02T19:00:00+09:00', exercises: [{ id: 'bench-press', name: '平板臥推', kind: 'compound', sets: [{ weight: 60, reps: 8, done: true }, { weight: 60, reps: 7, done: true }] }] };
+  const d = buildDraft('Upper A', gymData, [prev], rules, { id: 'g1', date: '2026-11-04', startedAt: '2026-11-04T18:00:00+09:00', swaps: { 'incline-db-press': 'bench-press' }, swapsData: swaps });
+  assert.equal(d.exercises[0].id, 'bench-press');
+  assert.equal(d.exercises[0].swappedFrom, 'incline-db-press');
+  assert.equal(d.exercises[0].sets[0].weight, 60);
+  assert.match(d.exercises[0].suggestion, /60 kg/);
+});
+
+test('D33 舊資料：舊的換動作對應（平板臥推、提踵）不影響新課表，也不算進「已換」數（資料不刪）', () => {
+  const old = { 'bench-press': 'dumbbell-bench-press', 'calf-raise': 'seated-calf-raise', 'lateral-raise': 'machine-lateral-raise' };
+  const up = buildDraft('Upper A', gymData, [], rules, { id: 'u', date: '2026-12-09', startedAt: '2026-12-09T18:00:00+09:00', swaps: old, swapsData: swaps });
+  assert.deepEqual(up.exercises.map((e) => e.id), ['incline-db-press', 'lat-pulldown', 'machine-lateral-raise', 'upper-back-row', 'reverse-fly', 'bicep-curl', 'tricep-extension']);
+  assert.equal(up.exercises[2].sets.length, 3, '側平舉的備用也是 3 組');
+  const lo = buildDraft('Lower A', gymData, [], rules, { id: 'l', date: '2026-12-09', startedAt: '2026-12-09T18:00:00+09:00', swaps: old, swapsData: swaps });
+  assert.equal(lo.exercises[2].id, 'leg-press-calf-press');
+  assert.deepEqual(cleanSwapMap(old, 'gym', swaps), { 'lateral-raise': 'machine-lateral-raise' });
+  assert.deepEqual(activeSwapCounts(old, { 'cat-cow': 'seated-cat-cow', gone: 'x' }, swaps), { gym: 1, stretch: 1, total: 2 });
+  assert.deepEqual(activeSwapCounts(null, undefined, swaps), { gym: 0, stretch: 0, total: 0 });
+  assert.equal(Object.keys(old).length, 3, '計數不改動原本的對應表');
+  /* 進行中的舊課表（有平板臥推、提踵）照樣能完成計分 */
+  const legacy = { id: 'x', date: '2026-12-08', label: 'Upper A', type: 'upper', startedAt: '2026-12-08T18:00:00+09:00', finishedAt: '2026-12-08T19:00:00+09:00', exercises: [{ id: 'bench-press', name: '平板臥推', kind: 'compound', sets: [{ weight: 60, reps: 8, done: true }] }, { id: 'calf-raise', name: '提踵', kind: 'isolation', sets: [{ weight: 40, reps: 12, done: true }] }] };
+  assert.equal(sessionResult(legacy, rules).result, 'complete');
+  const cleaned = parseV4({ v4: { ...defaultV4(), gym: { sessions: [legacy], draft: { ...legacy, finishedAt: null } } } });
+  assert.equal(cleaned.gym.sessions[0].exercises[0].id, 'bench-press');
+  assert.equal(cleaned.gym.draft.exercises[1].id, 'calf-raise');
+});
+
+test('D33 示範搜尋字：課表新動作與小腿／後三角備用都找得到，有 Short 的動作不需要', () => {
+  assert.equal(demoQueryFor('reverse-fly', gymData, swaps), 'reverse pec deck rear delt fly form');
+  assert.equal(demoQueryFor('leg-press-calf-press', gymData, swaps), 'leg press calf raise form');
+  assert.equal(demoQueryFor('tibialis-raise', gymData, swaps), 'tibialis raise wall');
+  assert.equal(demoQueryFor('face-pull', gymData, swaps), 'cable face pull form');
+  assert.equal(demoQueryFor('incline-db-press', gymData, swaps), null);
+  assert.equal(demoQueryFor('不存在', gymData, swaps), null);
+  assert.equal(demoQueryFor(null, gymData, swaps), null);
+  assert.equal(demoQueryFor('tibialis-raise', null, null), null);
+  for (const a of gymAlternatives(swaps, 'reverse-fly')) assert.ok(a.demoQuery, `${a.id} 沒有示範搜尋字`);
+});
+
+test('D33 只用體重的小腿備用（原地彈跳、脛前肌抬起）：做到頂端時建議換難一點的做法，不寫加幾 kg', () => {
+  const alts = gymAlternatives(swaps, 'leg-press-calf-press');
+  assert.deepEqual(alts.filter((a) => a.bodyweight === true).map((a) => a.id), ['tibialis-raise', 'pogo-hop']);
+  const pogo = resolveGymTemplate(gymData.templates.lower[2], { 'leg-press-calf-press': 'pogo-hop' }, swaps);
+  const top = progression(pogo, [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }], 'lower', rules);
+  assert.equal(top.kind, 'harder');
+  assert.doesNotMatch(top.text, /kg/);
+  assert.match(top.text, /單腳/);
+  const mid = progression(pogo, [{ weight: 0, reps: 11 }, { weight: 0, reps: 12 }], 'lower', rules);
+  assert.equal(mid.kind, 'reps'); assert.equal(mid.reps, 12); assert.doesNotMatch(mid.text, /kg/);
+  /* 腳尖農夫走要拿啞鈴，照原本加重量 */
+  const walk = resolveGymTemplate(gymData.templates.lower[2], { 'leg-press-calf-press': 'tiptoe-farmer-walk' }, swaps);
+  assert.equal(progression(walk, [{ weight: 20, reps: 15 }, { weight: 20, reps: 15 }], 'lower', rules).kind, 'weight');
+  /* 居家仍是原本的說法（彈力帶握短） */
+  assert.match(progression(gymData.templates.home[0], [{ weight: 0, reps: 15 }], 'home', rules).text, /彈力帶握短/);
 });

@@ -129,6 +129,9 @@ a{color:inherit}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(15,23,42,.25)}
 .thumb .play .ic{width:22px;height:22px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.thumb-search{background:var(--gym-soft)}
+.thumb-search .play{background:none;color:var(--gym-ink)}
+.thumb-search .play .ic{filter:none}
 .video-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:var(--r-sm);background:var(--fill);font-size:var(--fs-sm);font-weight:700;text-decoration:none;color:var(--ink)}
 .tag{display:inline-block;white-space:nowrap;padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:700;background:var(--fill);color:var(--ink-2)}
 .tag.gym{background:var(--gym-soft);color:var(--gym-ink)} .tag.stretch{background:var(--stretch-soft);color:var(--stretch-ink)} .tag.explore{background:var(--explore-soft);color:var(--explore-ink)}

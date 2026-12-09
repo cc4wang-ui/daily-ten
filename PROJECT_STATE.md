@@ -1,5 +1,11 @@
 # Daily Ten — Project State
 
+2026-12-09 **肩背加強＋小腿不用提踵機（D33）**（分支 claude/modest-allen-dl73ag，CACHE v46，契約 runs/shoulder-back-calf/contract.md）：Cross「在不增加目前訓練時間長度的前提下，特別加強肩膀跟背部」「找出提踵之外的小腿訓練模式」「健身房沒有提踵機械」。依據：vault `Notes/2026-12-05 Research 男性生理魅力生活習慣實證.md`（每肌群每週 10–20 組，優先肩、背）。改了：`data/gym.json` 上半身＝上斜臥推 2、滑輪下拉 3、側平舉 3、上背划船 2、反向飛鳥 2、二頭 1、三頭 1（14 組；肩 2→5、背 4→5、胸 4→2、手臂 4→2；預估 2630→2555 秒）；腿日的提踵 → 腿推機小腿推（`swaps.json` 備用：腳尖農夫走、脛前肌抬起、原地彈跳；後兩個 `bodyweight: true`，漸進建議改說「換難一點的做法」，不寫加 kg）；居家伏地挺身 3→2、死蟲式 2→1、彈力帶開肩 2→3、彈力帶坐姿划船 3→4（肩 4→5、背 3→4；預估 2640 不變）；每個課表動作加 `muscle`（彈力帶開肩算肩，和反向飛鳥同一種動作）；`focus`（肩、背兩組，分開算）、`changeNotes`。`data/game.json` `estimate`＋`js/game/gym.js` `estimateSeconds`／`focusSets`：課表卡第二行顯示「約 N 分 · 肩 N 組 · 背 N 組」，下方一行「改版」說明。上半身一週 2 堂：肩 4→10、背 8→10 組。把關第 1 輪指出「肩＋背合計」讓背沒有增加（契約補齊 STOP 1b、3b），第 2 版已改成分開算、兩個都增加。沒有 Short 的動作（反向飛鳥、腿推機小腿推、小腿與後三角備用）用 `demoQuery` 開 YouTube 搜尋（`js/game/swap.js` `demoQueryFor`、`js/ui/videos.js` `searchThumbHtml`）。舊資料：平板臥推、提踵的舊紀錄與進行中的舊課表照常；舊的換動作對應 `bench-press`／`calf-raise` 留在資料裡（不刪），不影響新課表，也不算進「全部換回（N 項已換）」（`js/game/swap.js` `activeSwapCounts`，健身房、伸展頁共用）；按「全部換回」才清空。進行中的舊課表裡已不在課表的動作（平板臥推、提踵）不顯示「換動作」鈕（沒有選項，也換不回去），照常做完。上半身仍是 14 組，部分完成門檻不變（7 組）。
+
+已知未修：反向飛鳥、腿推機小腿推沒有驗證過觀看數的 Short（開發環境連不到 YouTube）；`check-repo` 的 `SEARCH_ONLY` 只允許這 2 個，補上 Short 後要拿掉。
+
+踩坑：① 本機 Playwright 釘 1.56.1，找不到預裝瀏覽器時要設 `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`，不然全部測試在 2 毫秒內失敗（不是程式壞）。② 改課表組數會牽動 e2e 的組數、partial 門檻與訓練量數字（habits、gym-rest、swap、qa-home-workout）。
+
 2026-12-05 **重大 bug：顯示 v44 卻跑舊程式**（分支 claude/keen-maxwell-8amjtu，CACHE v45）：活力訓練上線後，Cross 的 iPhone 設定頁寫「App 版本 v44」，但沒有「活力訓練」卡。伺服器上 50 個檔都是新的。根因（本機重現相符；沒有 Cross 手機的直接證據）：新版 Service Worker 安裝時，`cache:'reload'` 只繞過瀏覽器的 HTTP 快取，繞不過 CDN（GitHub Pages `max-age=600`，經 Vercel 轉送）。剛部署完的幾分鐘內 CDN 還回舊的 `settings.js`，被存進 `daily-ten-v44` 快取。之後 App 一律先讀快取，所以不會自己好。修法：`sw.js` 預快取的每個請求加 `?v=<版號>`（CDN 上是新的 key），存回原網址；任何一個檔不是 200 就整個安裝失敗。v45 上線後，卡在 v44 的手機會重新抓全部檔案。測試：`tests/sw.test.mjs`（假 CDN 回舊檔）。本機重現：舊做法「v44、沒有卡、重開也沒用」；新做法正常。
 
 其他符合症狀的解釋（驗收員指出，`reports/qa-sw-precache-1.md`）：H2 新版還在安裝或安裝失敗時，新名字的快取已經存在，版本行就顯示新版號；H3 新版已啟用但頁面還沒重新載入（有 toast、慶祝卡、引導或輸入框有焦點時不會自動重新載入）。H2、H3 會自己好（安裝完成、閒置 2 秒或滑掉重開）。Cross 的手機當時是哪一種，沒有證據。已知未修：版本行在安裝中或安裝失敗時會顯示新版號（QA-SW3，`test.fail`）；試過「全部抓到手才建快取」，離線測試 4 條變紅，已還原。已知限制：修法的前提是 CDN 把 query 算進快取 key。

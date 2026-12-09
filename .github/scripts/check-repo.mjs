@@ -3,12 +3,16 @@
    2. Service Worker：預快取清單涵蓋所有 App 檔且檔案都存在；本分支相對 main 改了 App 檔時，CACHE 版號必須大於 main 的版號
    3. 前端掃描：App 檔不含 API key 樣式與 AI 端點；外部網址只允許 YouTube Shorts 連結與其縮圖（data/videos.json 登錄的影片；SVG 命名空間除外）
    4. 示範影片登錄：data/videos.json 每筆 youtubeId 格式正確、不重複；data/gym.json 與 data/stretch.json 的每個動作都有示範
+      （D33 例外：SEARCH_ONLY 列出的健身房動作暫時用 demoQuery 開 YouTube 搜尋；名單以外的動作缺 Short 一律失敗，名單裡的動作補上 Short 後也要從名單拿掉）
    用法：node .github/scripts/check-repo.mjs　　失敗時 exit 1 並列出位置。 */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
 import { execSync } from 'node:child_process';
 
 const ROOT = process.cwd();
+/* D33（2026-12-09）：這兩個課表新動作在開發環境連不到 YouTube、驗證不了 Short，暫時用 YouTube 搜尋。補上驗證過的 Short 後刪掉。 */
+const SEARCH_ONLY = ['reverse-fly', 'leg-press-calf-press'];
+const SEARCH_BASE = 'https://www.youtube.com/results?search_query='; // js/ui/videos.js 的前綴常數（使用者點了才開）
 const BASE_REF = process.env.CHECK_BASE_REF || 'origin/main'; // 比對 CACHE 版號的基準（CI 需 fetch-depth: 0）
 const OLD_OWNER = ['crosswang', 'collab'].join('-'); // 拆開寫，本檔自己不算一次
 const OLD_OWNER_ALLOW = new Set(['CLAUDE.md', 'PLAN.md']);
@@ -113,6 +117,7 @@ for (const rel of frontFiles) {
   for (const m of text.matchAll(/https?:\/\/[^\s"'`)<>]+/g)) {
     const url = m[0];
     if (url === 'https://www.youtube.com/shorts/' || url === 'https://i.ytimg.com/vi/') continue;
+    if (rel === 'js/ui/videos.js' && url === SEARCH_BASE) continue; // D33：沒有驗證過 Short 的動作開 YouTube 搜尋（只有這個前綴、只在這個檔案）
     if (rel === 'data/vitality.json' && url === 'https://claude.ai/artifact/M6iLW8jmZ1PZygCB6X7EQP') continue; // D32：活力訓練的手冊連結（只有這一個網址；使用者點了才開，App 不會自己連線） // js/ui/videos.js 的前綴常數（連結只在使用者點了才開；縮圖是 <img>）
     if (url.startsWith('http://www.w3.org/')) continue; // SVG／XML 命名空間，不是網路請求
     if (rel === MOVE_FILE && moveUrl && url === moveUrl) continue;
@@ -131,7 +136,11 @@ try {
     if (!Number.isInteger(v.views) || v.views <= 0) fail('videos', `${v.id}：缺觀看數`);
   }
   const gym = JSON.parse(read('data/gym.json')), st = JSON.parse(read('data/stretch.json'));
-  for (const e of [...gym.templates.upper, ...gym.templates.lower, ...(gym.templates.home || [])]) if (!ids.has(e.id)) fail('videos', `健身房動作缺示範：${e.id}`);
+  for (const e of [...gym.templates.upper, ...gym.templates.lower, ...(gym.templates.home || [])]) {
+    if (ids.has(e.id)) { if (SEARCH_ONLY.includes(e.id)) fail('videos', `${e.id} 已有 Short，請從 SEARCH_ONLY 拿掉`); continue; }
+    if (SEARCH_ONLY.includes(e.id) && typeof e.demoQuery === 'string' && e.demoQuery.trim()) { console.log(`check-repo：${e.id} 暫用 YouTube 搜尋（${e.demoQuery}），待補 Short`); continue; }
+    fail('videos', `健身房動作缺示範：${e.id}`);
+  }
   for (const e of st.items) { if (!ids.has(e.id)) fail('videos', `伸展項目缺示範：${e.id}`); if (e.video2 && !ids.has(e.video2)) fail('videos', `伸展第二支示範不存在：${e.video2}`); }
 } catch (e) { fail('videos', `data/videos.json、gym.json 或 stretch.json 讀取失敗：${e.message}`); }
 

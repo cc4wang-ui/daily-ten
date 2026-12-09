@@ -6,13 +6,13 @@ import { $, esc } from './dom.js';
 import { icon } from './icons.js';
 import { goTo } from './nav.js';
 import { summary, rules, gymData, videosData, swapsData, v4, commit, now } from './model.js';
-import { buildDraft, buildExercise, restSeconds, fmtDuration, templateFor, repsOf } from '../game/gym.js';
-import { gymAlternatives, resolveGymTemplate } from '../game/swap.js';
+import { buildDraft, buildExercise, restSeconds, fmtDuration, templateFor, repsOf, estimateSeconds, focusSets } from '../game/gym.js';
+import { gymAlternatives, resolveGymTemplate, demoQueryFor, activeSwapCounts } from '../game/swap.js';
 import { sessionResult, gameDay, gymLabelFor } from '../game/core.js';
 import { addGymSession, removeGymSession, newId } from '../state/v4.js';
 import { isoLocal } from '../state/time.js';
 import { showToast, undoMs } from './toast.js';
-import { videoFor, thumbHtml, linkHtml } from './videos.js';
+import { videoFor, thumbHtml, linkHtml, searchThumbHtml, searchLinkHtml } from './videos.js';
 import { confetti } from './celebrate.js';
 
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -28,11 +28,19 @@ export function sessionOpen() { return !$('session').hidden; }
 function swapPanelHtml(origId, currentId, origName) {
   const alts = gymAlternatives(swapsData(), origId);
   const restore = currentId !== origId ? `<button type="button" class="btn swap-opt" data-restore="1"><span class="swap-name">換回原動作：${esc(origName)}</span></button>` : '';
-  return `<div class="swap-panel"><p class="swap-title">換成備用動作（同肌群）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}</span><span class="swap-meta">${esc(String(a.sets))} 組 × ${esc(a.reps)} 下 · ${a.kind === 'compound' ? '複合' : '孤立'}</span><span class="swap-cue">${esc(a.cue)}</span></button>`).join('')}</div>`;
+  return `<div class="swap-panel"><p class="swap-title">換成備用動作（同肌群）</p>${restore}${alts.map((a) => `<button type="button" class="btn swap-opt" data-alt="${esc(a.id)}"${a.id === currentId ? ' disabled' : ''}><span class="swap-name">${esc(a.name)}${a.id === currentId ? '（目前）' : ''}</span><span class="swap-meta">${esc(String(a.sets))} 組 × ${esc(a.reps)} 下 · ${a.kind === 'compound' ? '複合' : '孤立'}</span><span class="swap-cue">${esc(a.cue)}</span></button>${a.demoQuery ? `<p class="s swap-demo" style="margin:4px 0 8px">${searchLinkHtml(a.demoQuery, `在 YouTube 找「${a.name}」示範`)}</p>` : ''}`).join('')}</div>`;
 }
 function wireSwapPanel(scope, onPick) {
   scope.querySelectorAll('.swap-opt[data-alt]').forEach((b) => { b.onclick = () => onPick(b.dataset.alt); });
   scope.querySelectorAll('.swap-opt[data-restore]').forEach((b) => { b.onclick = () => onPick(null); });
+}
+
+/* 示範入口：有驗證過的 Short 用 Short；沒有就用 data 的 demoQuery 開 YouTube 搜尋（2026-12-09）。 */
+function demoThumb(id, name) {
+  const v = videoFor(videosData(), id);
+  if (v) return thumbHtml(v, { label: `看 ${name} 示範` });
+  const q = demoQueryFor(id, gymData(), swapsData());
+  return q ? searchThumbHtml(q, { label: `在 YouTube 找 ${name} 示範` }) : thumbHtml(null);
 }
 
 export function renderGym() {
@@ -40,6 +48,14 @@ export function renderGym() {
   const draft = v4().gym.draft;
   const tpl = templateFor(t.nextLabel, G);
   const isHome = tpl.type === 'home';
+  const swapsMap = v4().gym.swaps || {};
+  const effList = tpl.exercises.map((e) => resolveGymTemplate(e, swapsMap, swapsData()) || e);
+  const estMin = Math.round(estimateSeconds(effList, R, tpl.type) / 60);
+  /* 肩、背分開算（D33 補正）：肌群看原動作的 muscle（備用動作練同一肌群），組數看實際要做的動作。 */
+  const focusList = (Array.isArray(G.focus) ? G.focus : []).filter((f) => f && typeof f.label === 'string' && Array.isArray(f.muscles));
+  const effMuscle = tpl.exercises.map((e, i) => ({ sets: effList[i].sets, muscle: e.muscle }));
+  const focusText = focusList.map((f) => ({ label: f.label, n: focusSets(effMuscle, f.muscles) })).filter((f) => f.n > 0).map((f) => ` · ${esc(f.label)} ${f.n} 組`).join('');
+  const meta = `約 ${estMin} 分${focusText}`;
   const homeSession = (s) => !!s && s.label === G.homeLabel;
   const amount = (s) => (homeSession(s) ? `${num(repsOf(s))} 下` : `${num(s.volume)} kg`);
   $('gym-title').textContent = (draft ? homeSession(draft) : isHome) ? '居家訓練' : '健身房';
@@ -47,21 +63,21 @@ export function renderGym() {
     ? `<section class="card" style="border-top:4px solid var(--gym)"><div class="card-head"><h3 class="card-title">進行中：${esc(draft.label)}</h3><span class="tag gym">未完成</span></div><p class="small">${esc(draft.date)} 開始的課還沒結束。</p><button type="button" class="btn btn-primary gym" id="gym-resume">${icon('play', { size: 20 })}繼續訓練</button><div class="btn-row"><button type="button" class="btn btn-ghost" id="gym-discard">放棄這次</button></div></section>`
     : t.done
       ? `<section class="card" style="background:var(--gym-soft)"><div class="card-head"><h3 class="card-title" style="color:var(--gym-ink)">今天完成了：${esc(t.session.label)}</h3><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div><p class="small" style="margin:0">${amount(t.session)} · ${t.session.done} 組 · 本週 ${w.count}/${w.target}</p></section>`
-      : `<section class="card"><div class="card-head"><div><h3 class="card-title">下一次：${esc(tpl.label)}</h3><p class="card-sub">${isHome ? '自重＋彈力帶' : tpl.type === 'upper' ? '上半身' : '腿日'} · ${tpl.exercises.length} 個動作 · 本週 ${w.count}/${w.target}</p></div><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div>
+      : `<section class="card"><div class="card-head"><div><h3 class="card-title">下一次：${esc(tpl.label)}</h3><p class="card-sub">${isHome ? '自重＋彈力帶' : tpl.type === 'upper' ? '上半身' : '腿日'} · ${tpl.exercises.length} 個動作 · 本週 ${w.count}/${w.target}</p><p class="card-sub card-meta">${meta}</p></div><span class="tag gym">+${R.habits.gym.xp.complete} XP</span></div>
         <button type="button" class="btn btn-primary gym" id="gym-start">${icon('play', { size: 20 })}開始訓練</button></section>`;
   /* 上半身／腿日切換（2026-11-23 修）：沒有進行中的課時都看得到；選了就寫 gym.pick，完成一次課後清掉。 */
   /* 健身房｜居家切換（2026-11-30）：在台灣沒有健身房時切到居家全身；選了一直留著，回健身房再按一次。 */
   const placeSwitch = draft ? '' : `<div class="days gym-place" role="group" aria-label="在哪裡練" style="margin:0 0 12px">${[['gym', '健身房'], ['home', '居家（自重＋彈力帶）']].map(([p, name]) => `<button type="button" data-gym-place="${p}" aria-pressed="${isHome === (p === 'home')}">${name}</button>`).join('')}</div>`;
   const typeSwitch = draft || isHome ? '' : `<div class="days gym-type" role="group" aria-label="下一次練哪裡" style="margin:0 0 12px">${[['upper', '上半身'], ['lower', '腿日']].map(([ty, name]) => `<button type="button" data-gym-type="${ty}" aria-pressed="${tpl.type === ty}">${name}</button>`).join('')}</div>`;
-  const swapsMap = v4().gym.swaps || {};
   const list = `<h3 class="section-title">${esc(tpl.label)} 課表</h3><section class="card"><div class="list">${tpl.exercises.map((e, i) => {
-    const eff = resolveGymTemplate(e, swapsMap, swapsData());
+    const eff = effList[i];
     const v = videoFor(videosData(), eff.id);
+    const q = v ? null : demoQueryFor(eff.id, G, swapsData());
     const panel = listSwapOpen === e.id ? swapPanelHtml(e.id, eff.id, e.name) : '';
-    return `<div class="row">${thumbHtml(v, { label: `看 ${eff.name} 示範` })}<div class="body"><p class="t">${i + 1}. ${esc(eff.name)}${eff.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="s">${esc(String(eff.sets))} 組 × ${esc(eff.reps)} 下 · ${eff.kind === 'compound' ? '複合' : '孤立'}</p>${v ? `<p class="s" style="margin-top:6px">${linkHtml(v)}${eff.alt && videoFor(videosData(), eff.alt) ? ` ${linkHtml(videoFor(videosData(), eff.alt), '腿推示範')}` : ''}</p>` : ''}</div><button type="button" class="btn btn-sm swap-btn" data-list-swap="${esc(e.id)}" aria-label="換 ${esc(eff.name)}">換</button></div>${panel}`;
-  }).join('')}</div><p class="small" style="margin:12px 0 0">${esc(isHome ? G.homeGeneral : G.general)}</p></section>`;
+    return `<div class="row">${demoThumb(eff.id, eff.name)}<div class="body"><p class="t">${i + 1}. ${esc(eff.name)}${eff.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="s">${esc(String(eff.sets))} 組 × ${esc(eff.reps)} 下 · ${eff.kind === 'compound' ? '複合' : '孤立'}</p>${v ? `<p class="s" style="margin-top:6px">${linkHtml(v)}${eff.alt && videoFor(videosData(), eff.alt) ? ` ${linkHtml(videoFor(videosData(), eff.alt), '腿推示範')}` : ''}</p>` : q ? `<p class="s" style="margin-top:6px">${searchLinkHtml(q)}</p>` : ''}</div><button type="button" class="btn btn-sm swap-btn" data-list-swap="${esc(e.id)}" aria-label="換 ${esc(eff.name)}">換</button></div>${panel}`;
+  }).join('')}</div>${G.changeNotes && G.changeNotes[tpl.type] ? `<p class="small change-note" style="margin:12px 0 0"><span class="tag gym">改版</span> ${esc(G.changeNotes[tpl.type])}</p>` : ''}<p class="small" style="margin:12px 0 0">${esc(isHome ? G.homeGeneral : G.general)}</p></section>`;
   const days = v4().settings.gymDays || [];
-  const swapCount = Object.keys(v4().gym.swaps || {}).length + Object.keys(v4().stretch.swaps || {}).length;
+  const swapCount = activeSwapCounts(v4().gym.swaps, v4().stretch.swaps, swapsData()).total;
   const resetAll = swapCount > 0 ? `<p style="text-align:center;margin:12px 0 0"><button type="button" class="btn btn-secondary" id="gym-reset-swaps">全部換回原動作（${swapCount} 項已換）</button></p>` : '';
   const plan = `<h3 class="section-title">我的健身房日（選 ${R.habits.gym.weeklyTarget} 天）</h3><section class="card"><div class="days" role="group" aria-label="健身房日">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button type="button" data-d="${d}" aria-pressed="${days.includes(d)}">${WD[d]}</button>`).join('')}</div><p class="small" style="margin:10px 0 0">只是提醒自己排哪幾天；哪天練都算，居家全身也算 1 次。上半身、腿日預設輪流，想換就按最上面的切換。</p></section>`;
   const hist = sum.sessions.length ? `<h3 class="section-title">紀錄</h3><section class="card"><div class="list">${[...sum.sessions].reverse().slice(0, 12).map((s) => `<div class="row"><div class="body"><p class="t">${esc(s.label)}${s.result === 'partial' ? ' <span class="tag">部分</span>' : ''}</p><p class="s">${esc(s.date)} · ${s.done} 組 · ${amount(s)}${s.startedAt && s.finishedAt ? ` · ${fmtDuration(s.startedAt, s.finishedAt)}` : ''}</p></div><div class="r" style="color:var(--gym-ink)">+${s.result === 'complete' ? R.habits.gym.xp.complete : R.habits.gym.xp.partial}</div></div>`).join('')}</div></section>` : '';
@@ -107,8 +123,7 @@ async function start(label) {
    先問一次（寫明各幾項）；清完 commit，重整後也維持換回來的狀態。
    進行中的課不受影響（草稿已按換好的動作建好，只影響下一次開課與清單）。 */
 async function resetAllSwaps() {
-  const g = Object.keys(v4().gym.swaps || {}).length;
-  const s = Object.keys(v4().stretch.swaps || {}).length;
+  const { gym: g, stretch: s } = activeSwapCounts(v4().gym.swaps, v4().stretch.swaps, swapsData());
   if (g + s === 0) return;
   if (!confirm(`確定要把全部換動作換回原動作嗎？（健身房 ${g} 項、伸展 ${s} 項）`)) return;
   v4().gym.swaps = {};
@@ -170,11 +185,11 @@ function paintSession() {
   const home = templateFor(d.label, gymData()).type === 'home'; // 居家全身：不填重量，沒有 kg 欄
   const prevText = (p) => (home ? `${p.reps} 下` : `${p.weight}×${p.reps}`);
   const exHtml = d.exercises.map((ex, ei) => {
-    const v = videoFor(videosData(), ex.id);
     const origId = ex.swappedFrom || ex.id;
     const tplEx = templateFor(d.label, gymData()).exercises.find((e) => e.id === origId);
-    const panel = swapOpen === ei ? swapPanelHtml(origId, ex.id, tplEx ? tplEx.name : ex.name) : '';
-    return `<section class="card ex" data-ei="${ei}"><div class="ex-head">${thumbHtml(v, { label: `看 ${ex.name} 示範` })}<div style="flex:1;min-width:0"><p class="name">${esc(ex.name)}${ex.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="sub">${esc(ex.reps)} 下${ex.cue ? ` · ${esc(ex.cue)}` : ''}</p></div><button type="button" class="btn btn-sm swap-btn" data-swap="${ei}" aria-label="換 ${esc(ex.name)}">換動作</button></div>
+    /* 課表改版前開的課（例：舊的提踵）：原動作已不在課表，沒有可換的選項，也換不回去 → 不顯示換動作鈕，照常做完。 */
+    const panel = tplEx && swapOpen === ei ? swapPanelHtml(origId, ex.id, tplEx.name) : '';
+    return `<section class="card ex" data-ei="${ei}"><div class="ex-head">${demoThumb(ex.id, ex.name)}<div style="flex:1;min-width:0"><p class="name">${esc(ex.name)}${ex.swappedFrom ? ' <span class="tag">已替換</span>' : ''}</p><p class="sub">${esc(ex.reps)} 下${ex.cue ? ` · ${esc(ex.cue)}` : ''}</p></div>${tplEx ? `<button type="button" class="btn btn-sm swap-btn" data-swap="${ei}" aria-label="換 ${esc(ex.name)}">換動作</button>` : ''}</div>
       ${ex.suggestion ? `<p class="sugg">${esc(ex.suggestion)}</p>` : ''}${panel}
       <table class="sets"><thead><tr><th>組</th><th>上次</th>${home ? '' : '<th>kg</th>'}<th>次</th><th><span class="sr-only">完成</span>✓</th></tr></thead><tbody>
       ${ex.sets.map((s, si) => `<tr class="${s.done ? 'done' : ''}" data-si="${si}"><td class="num">${si + 1}</td><td class="prev num">${ex.last && ex.last[si] ? prevText(ex.last[si]) : (ex.last && ex.last.length ? prevText(ex.last[ex.last.length - 1]) : '—')}</td>
@@ -192,7 +207,8 @@ function paintSession() {
   if (swapOpen !== null) { const p = $('session').querySelector('.swap-panel'); if (p) p.scrollIntoView({ block: 'nearest' }); }
   $('session').querySelectorAll('.ex').forEach((card) => {
     const ei = Number(card.dataset.ei);
-    card.querySelector('[data-swap]').onclick = () => { swapOpen = swapOpen === ei ? null : ei; paintSession(); };
+    const swapBtn = card.querySelector('[data-swap]');
+    if (swapBtn) swapBtn.onclick = () => { swapOpen = swapOpen === ei ? null : ei; paintSession(); };
     const panel = card.querySelector('.swap-panel');
     if (panel) wireSwapPanel(panel, (altId) => swapExercise(ei, altId));
     card.querySelectorAll('tr[data-si]').forEach((tr) => {
