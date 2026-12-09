@@ -35,10 +35,12 @@ export function lastSetsFor(sessions, exerciseId) {
 /* 漸進建議：所有上次組數都做到頂端 → 建議加最小增量；否則建議加次數（一次只建議一種改變） */
 export function progression(tpl, lastSets, type, rules) {
   const r = repRange(tpl.reps);
-  if (type === 'home') { // 居家全身：不記重量，只看次數
+  /* 居家全身與健身房裡只用體重的備用動作（data/swaps.json bodyweight: true，例：原地彈跳）：不加重量，只看次數。 */
+  if (type === 'home' || (tpl && tpl.bodyweight === true)) {
     if (!lastSets || !lastSets.length) return { kind: 'start', text: `第一次：每組做到 ${r.min}–${r.max} 下之間，留 1–2 下餘力。` };
     const lo = Math.min(...lastSets.map((s) => s.reps));
-    if (lastSets.every((s) => s.reps >= r.max)) return { kind: 'harder', text: `上次全部做到 ${r.max} 下：這次換難一點的做法（放慢、頂端停 1 秒、彈力帶握短），次數回到 ${r.min}。`, weight: 0, reps: r.min };
+    const harder = type === 'home' ? '放慢、頂端停 1 秒、彈力帶握短' : '放慢、頂端停 1 秒，或改單腳';
+    if (lastSets.every((s) => s.reps >= r.max)) return { kind: 'harder', text: `上次全部做到 ${r.max} 下：這次換難一點的做法（${harder}），次數回到 ${r.min}。`, weight: 0, reps: r.min };
     return { kind: 'reps', text: `每組比上次多 1 下（目標 ${Math.min(lo + 1, r.max)}）。`, weight: 0, reps: Math.min(lo + 1, r.max) };
   }
   if (!lastSets || !lastSets.length) return { kind: 'start', text: '第一次：選一個能做到次數範圍下限、還留 1–2 下餘力的重量。' };

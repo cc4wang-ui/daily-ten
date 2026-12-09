@@ -5,7 +5,7 @@ import { $, esc } from './dom.js';
 import { icon } from './icons.js';
 import { goTo } from './nav.js';
 import { summary, rules, stretchData, videosData, swapsData, v4, commit, now } from './model.js';
-import { stretchAlternatives, resolveStretchItem } from '../game/swap.js';
+import { stretchAlternatives, resolveStretchItem, activeSwapCounts } from '../game/swap.js';
 import { logStretch, removeStretch } from '../state/v4.js';
 import { showToast, undoMs } from './toast.js';
 import { videoFor, thumbHtml, linkHtml } from './videos.js';
@@ -42,8 +42,7 @@ async function swapStretchItem(origId, altId) {
 }
 /* 全部換回：一次清掉健身房＋伸展的全部對應表（見 gym.js 同名函式；伸展頁的按鈕與健身房頁共用同一動作）。 */
 async function resetAllSwaps() {
-  const g = Object.keys(v4().gym.swaps || {}).length;
-  const s = Object.keys(v4().stretch.swaps || {}).length;
+  const { gym: g, stretch: s } = activeSwapCounts(v4().gym.swaps, v4().stretch.swaps, swapsData());
   if (g + s === 0) return;
   if (!confirm(`確定要把全部換動作換回原動作嗎？（健身房 ${g} 項、伸展 ${s} 項）`)) return;
   v4().gym.swaps = {};
@@ -66,7 +65,7 @@ export function renderStretch() {
   const list = `<h3 class="section-title">完整版 ${R.stretch.fullMinutes} 分鐘 · ${full.length} 項</h3><section class="card"><div class="list">${full.map((it, i) => rowHtml(it, i)).join('')}</div></section>
     <h3 class="section-title">短版 ${R.stretch.shortMinutes} 分鐘 · ${short.length} 項</h3><section class="card"><p class="small" style="margin:0">${short.map((it) => `${esc(it.name)} ${fmt(it.seconds)}`).join(' · ')}</p></section>
     <p class="small" style="text-align:center">示範影片是 YouTube 上該動作觀看數最高的教學 Short，會在 YouTube 開啟。沒有網路時照文字口令做。</p>`;
-  const swapCount = Object.keys(v4().gym.swaps || {}).length + Object.keys(v4().stretch.swaps || {}).length;
+  const swapCount = activeSwapCounts(v4().gym.swaps, v4().stretch.swaps, swapsData()).total;
   const resetAll = swapCount > 0 ? `<p style="text-align:center;margin:12px 0 0"><button type="button" class="btn btn-secondary" id="st-reset-swaps">全部換回原動作（${swapCount} 項已換）</button></p>` : '';
   $('stretch-body').innerHTML = status + list + resetAll;
   if ($('st-start-full')) $('st-start-full').onclick = () => startGuide('full');

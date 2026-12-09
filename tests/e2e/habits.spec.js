@@ -67,8 +67,8 @@ test('健身房：開始課表 → 填組數勾完成 → 休息計時 → 完�
   await expect(page.locator('#session .ex')).toHaveCount(7);
   await expectTouchTargets(page, '#session');
   const rows = page.locator('#session tr[data-si]');
-  expect(await rows.count()).toBe(15); // D33：側平舉 3 組、反向飛鳥 2 組，上半身共 15 組
-  for (let i = 0; i < 15; i++) {
+  expect(await rows.count()).toBe(14);
+  for (let i = 0; i < 14; i++) {
     const r = rows.nth(i);
     await r.locator('input[data-k=weight]').fill('20');
     await r.locator('input[data-k=reps]').fill('8');
@@ -84,7 +84,7 @@ test('健身房：開始課表 → 填組數勾完成 → 休息計時 → 完�
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#gs-t')).toHaveText('Upper A 完成');
   await expect(page.locator('#sheet .big')).toHaveText('+100 XP');
-  await expect(page.locator('#sheet')).toContainText('2,400');
+  await expect(page.locator('#sheet')).toContainText('2,240');
   await page.click('#gs-ok');
   await expect(page.locator('#toast')).toContainText('健身房完成 +100 XP');
   await expect(page.locator('.habit.gym')).toHaveClass(/done/);

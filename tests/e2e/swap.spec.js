@@ -162,11 +162,8 @@ test('換過動作的課能完成：備用動作的組數照算、紀錄寫備�
   await startSession(page);
   await page.locator('#session .ex').nth(1).locator('[data-swap]').click();
   await page.locator('#session .swap-opt[data-alt="machine-pulldown"]').click();
-  // 7 個動作各勾 1 組，側平舉多勾 1 組＝8 組（D33 起 15 組的一半進位，達 partial 門檻），再按完成
+  // 7 個動作各勾 1 組（14 組的一半，達 partial 門檻），再按完成
   for (let ei = 0; ei < 7; ei++) await checkSet(page, ei);
-  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('input[data-k=weight]').fill('20');
-  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('input[data-k=reps]').fill('8');
-  await page.locator('#session .ex').nth(2).locator('tr[data-si]').nth(1).locator('.ok').click();
   await page.click('#ss-finish');
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#sheet')).toContainText('完成');

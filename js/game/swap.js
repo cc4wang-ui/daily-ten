@@ -101,6 +101,14 @@ export function cleanSwapMap(swapsMap, kind, swaps) {
   return out;
 }
 
+/* 「全部換回」用的已換數（2026-12-09）：只算現在還有效的對應。課表改版後留下的舊對應（例：bench-press、calf-raise）
+   不生效、也不算數；資料本身不動（按「全部換回」才清空）。 */
+export function activeSwapCounts(gymMap, stretchMap, swaps) {
+  const gym = Object.keys(cleanSwapMap(gymMap, 'gym', swaps)).length;
+  const stretch = Object.keys(cleanSwapMap(stretchMap, 'stretch', swaps)).length;
+  return { gym, stretch, total: gym + stretch };
+}
+
 /* 示範搜尋字（2026-12-09）：沒有驗證過 Short 的動作（課表新動作與部分備用）在 data 裡帶 demoQuery，
    畫面用它開 YouTube 搜尋。先找課表動作，再找備用；都沒有回 null。 */
 export function demoQueryFor(id, gym, swaps) {
