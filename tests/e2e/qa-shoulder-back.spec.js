@@ -5,7 +5,11 @@
    涵蓋：8 個動作在課表預覽（縮圖＋連結）、進行中課程卡（縮圖）、換動作清單（課表預覽與進行中兩處）的 Short 網址＝data/videos.json；
    全 App 0 個 search_query 連結、YouTube 連結只指向 videos.json 登錄的 Short；伸展頁換動作清單（清單＋引導）每個備用都顯示自己的 Short；
    375px 截圖、不橫捲、入口觸控尺寸；舊資料（進行中的舊腿日含提踵／坐姿提踵、舊上半身含平板臥推、舊換動作對應）；
-   徒手小腿備用不建議加 kg；v1／v2／v3／被改回 v2 的 fixture；離線（CACHE 名稱讀 sw.js；縮圖連不到時顯示色塊、口令照常、不連 youtube.com）。 */
+   徒手小腿備用不建議加 kg；v1／v2／v3／被改回 v2 的 fixture；離線（CACHE 名稱讀 sw.js；縮圖連不到時顯示色塊、口令照常、不連 youtube.com）。
+   D34（2026-12-11，runs/leg-split-squat/contract.md）：Cross 把腿日的腿推機小腿推換成保加利亞分腿蹲，小腿推與 3 個小腿備用移出課表與備用表。
+   驗那個對象的斷言改成對 D34 新狀態的等價驗收：小腿推＋3 個小腿備用 → 分腿蹲＋3 個弓箭步備用（QA-SB2、QA-DS1、QA-DS2、QA-SB9、QA-DS5）；
+   QA-SB10（徒手小腿備用不建議加 kg）驗的動作已不在備用表、畫面上點不到 → 刪除（規則本身由 tests/core.test.mjs 的單元測試守住）。
+   上半身（反向飛鳥＋3 個後三角備用）、居家、舊資料（D32 的提踵、平板臥推）、fixture、離線的其他部分照原強度。 */
 import { test as pwTest } from '@playwright/test';
 import { test, expect, openApp, gotoTab, liveV4, readFixture, seedState, NOW_ISO, noHorizontalScroll, readRepo, swCacheOf, cacheNumber, contextOptions, watchContext, assertWatchClean, dismissCelebrations, installClock } from './helpers.js';
 
@@ -14,8 +18,10 @@ const VIDEOS = JSON.parse(readRepo('data/videos.json'));
 const VID = new Map(VIDEOS.items.map((v) => [v.id, v.youtubeId]));
 const SHORT = (id) => { const y = VID.get(id); if (!y) throw new Error(`videos.json 沒有 ${id}`); return `https://www.youtube.com/shorts/${y}`; };
 const THUMB = (id) => `https://i.ytimg.com/vi/${VID.get(id)}/hqdefault.jpg`;
-/* 契約 STOP 1 的 8 個動作：課表 2 個主動作＋各 3 個備用 */
-const D33 = { 'reverse-fly': { type: 'upper', row: 4, alts: ['face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly'] }, 'leg-press-calf-press': { type: 'lower', row: 2, alts: ['tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'] } };
+/* 契約 STOP 1 的 8 個動作：課表 2 個主動作＋各 3 個備用。D34 起腿日第 3 格（row 2）是保加利亞分腿蹲＋3 個弓箭步備用（取代腿推機小腿推＋3 個小腿備用） */
+const D33 = { 'reverse-fly': { type: 'upper', row: 4, alts: ['face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly'] }, 'bulgarian-split-squat': { type: 'lower', row: 2, alts: ['forward-lunge', 'walking-lunge', 'db-reverse-lunge'] } };
+/* D34 移出課表與備用表的 4 個動作（影片登錄保留，只給舊課程卡用） */
+const D34_REMOVED = ['leg-press-calf-press', 'tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'];
 /* 整頁沒有任何 YouTube 搜尋入口（連結、舊的 thumb-search 樣式、DOM 文字） */
 async function expectNoSearch(page, where = '') {
   await expect(page.locator('a[href*="search_query"]'), `${where} search_query 連結`).toHaveCount(0);
@@ -90,20 +96,22 @@ test('QA-SB1 375px：上半身課表卡（約 43 分、肩 5 組、背 5 組、�
   await body.screenshot({ path: SHOT('upper') });
 });
 
-test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自 Short 連結）截圖＋不橫捲＋入口尺寸與間距', async ({ page }) => {
+test('QA-SB2 375px：腿日分腿蹲換動作面板（D34：3 個弓箭步＋各自 Short 連結）截圖＋不橫捲＋入口尺寸與間距', async ({ page }) => {
   await openApp(page);
   await gotoTab(page, 's-gym');
   await page.click('[data-gym-type="lower"]');
   const body = page.locator('#gym-body');
   await expect(body.locator('.card-sub').first()).toHaveText('腿日 · 6 個動作 · 本週 0/4');
-  await expect(body.locator('.card-meta')).toHaveText('約 34 分');
-  await page.click('[data-list-swap="leg-press-calf-press"]');
+  await expect(body.locator('.card-meta')).toHaveText('約 37 分'); // D34：2040→2190 秒
+  await expect(body.locator('.list').first()).not.toContainText('小腿推');
+  await expect(body.locator('[data-list-swap="leg-press-calf-press"]')).toHaveCount(0);
+  await page.click('[data-list-swap="bulgarian-split-squat"]');
   const panel = body.locator('.swap-panel');
   await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
   await noHorizontalScroll(page);
   const demos = panel.locator('.swap-demo a');
   await expect(demos).toHaveCount(3);
-  for (const [i, id] of D33['leg-press-calf-press'].alts.entries()) await expectShortLink(demos.nth(i), id);
+  for (const [i, id] of D33['bulgarian-split-squat'].alts.entries()) await expectShortLink(demos.nth(i), id);
   const sizes = [];
   for (const a of await demos.all()) sizes.push(await boxOf(a));
   const gap = await panel.evaluate((p) => {
@@ -116,17 +124,17 @@ test('QA-SB2 375px：腿日小腿換動作面板（3 個非提踵＋各自 Short
   for (const s of sizes) expect(s.w >= 44 || s.h >= 44).toBe(true);
   await expectNoSearch(page, '腿日換動作面板');
   await panel.scrollIntoViewIfNeeded();
-  await page.locator('#gym-body section.card').filter({ has: page.locator('.list') }).screenshot({ path: SHOT('lower-calf-swap') });
-  // 換成脛前肌抬起後，課表卡那一列的縮圖與連結也變成脛前肌抬起的 Short
-  await panel.locator('.swap-opt[data-alt="tibialis-raise"]').click();
-  const calf = body.locator('.list .row').nth(2);
-  await expectShortLink(calf.locator('a.thumb'), 'tibialis-raise');
-  await expectShortLink(calf.locator('a.video-link'), 'tibialis-raise');
-  await expect(body.locator('.card-meta')).toHaveText('約 34 分');
-  // 進行中：換過的小腿縮圖一樣是 Short、不橫捲
+  await page.locator('#gym-body section.card').filter({ has: page.locator('.list') }).screenshot({ path: new URL('../../reports/qa-leg-split-squat-1-sb2-lower-bss-swap.png', import.meta.url).pathname });
+  // 換成啞鈴後跨弓箭步後，課表卡那一列的縮圖與連結也變成它的 Short；同是複合動作，時間不變
+  await panel.locator('.swap-opt[data-alt="db-reverse-lunge"]').click();
+  const r3 = body.locator('.list .row').nth(2);
+  await expectShortLink(r3.locator('a.thumb'), 'db-reverse-lunge');
+  await expectShortLink(r3.locator('a.video-link'), 'db-reverse-lunge');
+  await expect(body.locator('.card-meta')).toHaveText('約 37 分');
+  // 進行中：換過的第 3 格縮圖一樣是 Short、不橫捲
   await page.click('#gym-start');
-  await expect(page.locator('#session .ex').nth(2).locator('.name')).toContainText('脛前肌抬起');
-  await expectShortLink(page.locator('#session .ex').nth(2).locator('.ex-head a.thumb'), 'tibialis-raise');
+  await expect(page.locator('#session .ex').nth(2).locator('.name')).toContainText('啞鈴後跨弓箭步');
+  await expectShortLink(page.locator('#session .ex').nth(2).locator('.ex-head a.thumb'), 'db-reverse-lunge');
   await noHorizontalScroll(page);
   await expectNoSearch(page, '進行中腿日');
 });
@@ -244,7 +252,9 @@ test('QA-DS2 全 App 掃描：0 個搜尋連結；所有 YouTube 連結都是 vi
   }
   console.log(`[QA observed] 掃過 ${panels} 個換動作清單、${seenHrefs.size} 個不同的 Short 連結`);
   expect(panels).toBe(20 + sids.length);
-  for (const id of ['reverse-fly', 'leg-press-calf-press', 'face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly', 'tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop']) expect(seenHrefs.has(SHORT(id)), `${id} 的 Short 有出現在畫面上`).toBe(true);
+  for (const id of ['reverse-fly', 'face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly', 'bulgarian-split-squat', 'forward-lunge', 'walking-lunge', 'db-reverse-lunge', 'sissy-squat', 'heel-elevated-goblet-squat']) expect(seenHrefs.has(SHORT(id)), `${id} 的 Short 有出現在畫面上`).toBe(true);
+  // D34：小腿推與 3 個小腿備用已移出課表與備用表 → 新使用者的畫面上不會出現它們
+  for (const id of D34_REMOVED) expect(seenHrefs.has(SHORT(id)), `${id}（D34 已移除）不應出現在畫面上`).toBe(false);
   // 只有 <img> 縮圖會連 i.ytimg.com；沒有任何請求到 youtube.com（沒有 iframe、沒有 fetch）
   expect(guard.requests.filter((u) => /(^|\.)youtube\.com\//.test(new URL(u).hostname + '/')), 'youtube.com 請求').toEqual([]);
   expect(types.filter((x) => !x.startsWith('image ')), '非圖片的 YouTube 相關請求').toEqual([]);
@@ -463,19 +473,13 @@ test('QA-SB7b 舊對應＋1 個有效對應：「全部換回」只算有效的 
   expect((await liveV4(page)).gym.swaps).toEqual({});
 });
 
-for (const alt of ['pogo-hop', 'tibialis-raise']) {
-  test(`QA-SB10 徒手小腿備用 ${alt}：上次全部做到 15 下 → 建議換難一點的做法（或改單腳），不寫 kg`, async ({ page }) => {
-    const prev = { id: 'h-calf', date: '2026-09-30', label: 'Lower A', startedAt: '2026-09-30T18:00:00+09:00', finishedAt: '2026-09-30T19:00:00+09:00',
-      exercises: [{ id: alt, name: alt, kind: 'isolation', sets: [{ weight: 0, reps: 15, done: true }, { weight: 0, reps: 15, done: true }] }] };
-    await openApp(page, { seed: seedWith({ sessions: [prev], swaps: { 'leg-press-calf-press': alt } }) });
-    await gotoTab(page, 's-gym');
-    await page.click('[data-gym-type="lower"]');
-    await page.click('#gym-start');
-    const sugg = page.locator('#session .ex').nth(2).locator('.sugg');
-    await expect(sugg).toContainText('單腳');
-    await expect(sugg).not.toContainText('kg');
-  });
-}
+/* QA-SB10（徒手小腿備用 pogo-hop／tibialis-raise 不建議加 kg）：D34 起這兩個動作已不在備用表，畫面上換不到 → 刪除。
+   bodyweight 規則仍在程式裡，由 tests/core.test.mjs「D33 只用體重的健身房動作」單元測試守住；D34 後備用表沒有 bodyweight: true 的健身房動作。 */
+test('QA-SB10 D34：備用表沒有只用體重的健身房動作，也沒有任何小腿動作的換動作清單', () => {
+  expect(Object.values(SWAPS.gym).flat().filter((a) => a.bodyweight === true).map((a) => a.id)).toEqual([]);
+  expect(Object.keys(SWAPS.gym)).not.toContain('leg-press-calf-press');
+  for (const id of D34_REMOVED) expect(Object.values(SWAPS.gym).flat().map((a) => a.id)).not.toContain(id);
+});
 
 for (const fx of ['v1-minimal.json', 'v2-real.json', 'v3.json', 'v3-reverted-to-v2.json', 'v3-v2a-reverted-to-v2.json', 'v4-no-nutrition.json']) {
   test(`QA-SB8 fixture ${fx}：健身房頁顯示新課表卡（約 N 分）、開兩次結果相同`, async ({ page }) => {
@@ -521,15 +525,19 @@ pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、�
   // 反向飛鳥：示範只是連結，離線時網址照樣在（點了才由 iOS 開 YouTube）
   await expect(page.locator('#gym-body .list .row').nth(4).locator('a.thumb')).toHaveAttribute('href', SHORT('reverse-fly'));
   await page.click('[data-gym-type="lower"]');
-  await page.click('[data-list-swap="leg-press-calf-press"]');
+  // D34：腿日是新課表（約 37 分、第 3 格分腿蹲）；分腿蹲換動作面板離線照常
+  await expect(page.locator('#gym-body .card-meta')).toHaveText('約 37 分');
+  await expect(page.locator('#gym-body .list .row').nth(2)).toContainText('保加利亞分腿蹲');
+  await page.click('[data-list-swap="bulgarian-split-squat"]');
   await expect(page.locator('#gym-body .swap-panel .swap-opt[data-alt]')).toHaveCount(3);
-  await expect(page.locator('#gym-body .swap-panel .swap-cue').first()).toContainText('踮著腳尖走');
+  await expect(page.locator('#gym-body .swap-panel .swap-cue').nth(1)).toContainText('一步一步往前走');
   await expect(page.locator('#gym-body .swap-panel .swap-demo a')).toHaveCount(3);
-  await page.click('[data-list-swap="leg-press-calf-press"]');
+  for (const [i, id] of D33['bulgarian-split-squat'].alts.entries()) await expect(page.locator('#gym-body .swap-panel .swap-demo a').nth(i)).toHaveAttribute('href', SHORT(id));
+  await page.click('[data-list-swap="bulgarian-split-squat"]');
   await page.click('#gym-start');
   await expect(page.locator('#session .ex')).toHaveCount(6);
-  // 進行中：腿推機小腿推的口令文字照常
-  await expect(page.locator('#session .ex').nth(2).locator('.sub')).toContainText('前腳掌踩踏板下緣');
+  // 進行中：保加利亞分腿蹲的口令文字照常
+  await expect(page.locator('#session .ex').nth(2).locator('.sub')).toContainText('後腳腳背放在長椅上');
   const rows = page.locator('#session tr[data-si]');
   const n = await rows.count();
   for (let i = 0; i < n; i++) { await rows.nth(i).locator('input[data-k=weight]').fill('30'); await rows.nth(i).locator('input[data-k=reps]').fill('10'); await rows.nth(i).locator('.ok').click(); }
@@ -545,7 +553,7 @@ pwTest('QA-SB9 離線：SW 安裝後斷網重開，健身房頁新課表卡、�
 /* 契約 STOP 8：示範只是連結；縮圖連不到（沒網路）時是色塊，口令文字照常。
    Playwright 的 setOffline 管不到 Service Worker 自己發的請求（SB9 實測：離線重開後縮圖仍載入 480×360），
    所以這裡不開 SW，直接讓 i.ytimg.com 一律連線失敗，看畫面退回色塊。 */
-test('QA-DS5 縮圖連不到：反向飛鳥、腿推機小腿推的入口仍是 Short 連結、縮圖是色塊（背景不透明、圖 0 寬）、口令文字照常；沒有 iframe', async ({ page, guard }) => {
+test('QA-DS5 縮圖連不到：反向飛鳥、保加利亞分腿蹲（D34）的入口仍是 Short 連結、縮圖是色塊（背景不透明、圖 0 寬）、口令文字照常；沒有 iframe', async ({ page, guard }) => {
   await page.route('https://i.ytimg.com/**', (route) => route.abort('internetdisconnected'));
   guard.allowConsoleErrors = true; // 縮圖載入失敗會印 console error，屬預期
   await openApp(page);
@@ -572,11 +580,11 @@ test('QA-DS5 縮圖連不到：反向飛鳥、腿推機小腿推的入口仍是 
     for (const c of cues) expect(c.length, `${main} 備用口令`).toBeGreaterThan(10);
     await page.click(`[data-list-swap="${main}"]`);
   }
-  // 進行中課程卡（腿日）：腿推機小腿推的縮圖色塊＋口令
+  // 進行中課程卡（腿日）：保加利亞分腿蹲的縮圖色塊＋口令（D34 取代腿推機小腿推）
   await page.click('#gym-start');
   const card = page.locator('#session .ex').nth(2);
-  await fallback(card.locator('.ex-head a.thumb'), 'leg-press-calf-press', '進行中 腿推機小腿推');
-  await expect(card.locator('.sub')).toContainText('前腳掌踩踏板下緣');
+  await fallback(card.locator('.ex-head a.thumb'), 'bulgarian-split-squat', '進行中 保加利亞分腿蹲');
+  await expect(card.locator('.sub')).toContainText('後腳腳背放在長椅上');
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(guard.requests.filter((u) => /youtube\.com/.test(u)), 'youtube.com 請求').toEqual([]);
 });

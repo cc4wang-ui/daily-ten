@@ -1,7 +1,11 @@
 /* qa-checker：demo-shorts 範圍二（runs/demo-shorts/contract.md「範圍二」）獨立驗收——換動作清單 77 個備用動作（健身房 53、伸展 24）補上的 Short。
    只透過畫面操作，不改 localStorage、不攔網路。對每一個入口檢查「網址＝data/videos.json 登錄的那支 /shorts/<id>」：
    健身房三種課表（上半身、腿日、居家）每個動作的換動作清單（預覽與進行中兩處）、換過去以後預覽列與進行中課程卡的縮圖；
-   伸展每個項目的換動作清單、換過去以後清單列的縮圖。全程 0 個 YouTube 搜尋連結。 */
+   伸展每個項目的換動作清單、換過去以後清單列的縮圖。全程 0 個 YouTube 搜尋連結。
+   D34（2026-12-11，runs/leg-split-squat/contract.md）：腿推機小腿推換成保加利亞分腿蹲。分腿蹲從腿前伸展的備用變成課表動作，
+   小腿推的 3 個備用移出備用表，新增 4 個備用（行走弓箭步、啞鈴後跨弓箭步、西斯深蹲、腳跟墊高高腳杯深蹲）。
+   QA-ALT1 的數量改成 D34 後的等價預期：範圍二的 53 個健身房備用扣掉升為課表動作的分腿蹲＝52，加 D34 的 4 個＝56；欄位檢查照原強度。
+   QA-ALT2／ALT3／ALT4 由 swaps.json 動態產生，不用改。 */
 import { test, expect, openApp, gotoTab, readRepo } from './helpers.js';
 
 const VIDEOS = JSON.parse(readRepo('data/videos.json'));
@@ -35,7 +39,7 @@ async function expectPanel(panel, origId, kind, where) {
   return want;
 }
 
-test('QA-ALT1 資料：77 個新備用都有 Short（/shorts 格式、youtubeId 不重複、欄位齊全），健身房 53＋伸展 24', () => {
+test('QA-ALT1 資料：每個備用都有 Short（/shorts 格式、youtubeId 不重複、欄位齊全）；範圍二健身房 53（D34 後 52，分腿蹲升為課表動作）＋D34 新增 4＋伸展 24', () => {
   /* 範圍二之前（main e78c7f7）就有 Short 的備用：D29 的腿推、平板臥推＋第 1 輪 D33 的 6 個 */
   const BEFORE = new Set(['leg-press', 'bench-press', 'face-pull', 'db-rear-delt-fly', 'cable-rear-delt-fly', 'tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop']);
   const gymAlt = new Set(Object.values(SWAPS.gym).flat().map((a) => a.id));
@@ -54,11 +58,16 @@ test('QA-ALT1 資料：77 個新備用都有 Short（/shorts 格式、youtubeId 
   }
   const ids = VIDEOS.items.map((v) => v.youtubeId);
   expect(new Set(ids).size, 'youtubeId 不重複').toBe(ids.length);
-  // 範圍二新增的＝健身房 53、伸展 24，合計 77
-  const newGym = [...gymAlt].filter((id) => !BEFORE.has(id));
+  // 範圍二新增的＝健身房 53、伸展 24，合計 77。D34：分腿蹲升為課表動作（不再是備用）→ 範圍二剩 52；D34 新增 4 個備用
+  const D34_NEW = ['walking-lunge', 'db-reverse-lunge', 'sissy-squat', 'heel-elevated-goblet-squat'];
+  expect(gymAlt.has('bulgarian-split-squat'), '分腿蹲 D34 起是課表動作，不是備用').toBe(false);
+  for (const id of D34_NEW) expect(gymAlt.has(id), `${id} 是 D34 新備用`).toBe(true);
+  for (const id of ['tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop']) expect(gymAlt.has(id), `${id} D34 已移出備用表`).toBe(false);
+  const newGym = [...gymAlt].filter((id) => !BEFORE.has(id) && !D34_NEW.includes(id));
   const newSt = [...stAlt].filter((id) => !BEFORE.has(id));
-  console.log(`[QA observed] 新備用：健身房 ${newGym.length}、伸展 ${newSt.length}`);
-  expect([newGym.length, newSt.length]).toEqual([53, 24]);
+  console.log(`[QA observed] 範圍二備用（D34 後）：健身房 ${newGym.length}、伸展 ${newSt.length}；D34 新增 ${D34_NEW.length}；健身房備用合計 ${gymAlt.size}`);
+  expect([newGym.length, newSt.length]).toEqual([52, 24]);
+  expect(gymAlt.size).toBe(52 + D34_NEW.length + [...BEFORE].filter((id) => gymAlt.has(id)).length);
 });
 
 for (const mode of MODES) {

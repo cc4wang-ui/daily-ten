@@ -3424,6 +3424,126 @@
           "views": 2566
         }
       ]
+    },
+    {
+      "id": "walking-lunge",
+      "zh": "行走弓箭步",
+      "youtubeId": "6Rhchj0nCp8",
+      "title": "How to Properly Perform Walking Dumbbell Lunges With Good Form (Exercise Demonstration)",
+      "channel": "Gerardi Performance",
+      "views": 607600,
+      "viewsText": "607,600 views",
+      "lengthText": null,
+      "queries": [
+        "walking lunges dumbbell shorts",
+        "walking lunge form",
+        "dumbbell walking lunge"
+      ],
+      "checkedAt": "2026-12-11T00:00:00+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "qW8hbNznyzo",
+          "title": "How to do Walking Lunges Correctly",
+          "views": 265274
+        },
+        {
+          "youtubeId": "xPzikhQSEAs",
+          "title": "Walking Lunges",
+          "views": 207625
+        }
+      ]
+    },
+    {
+      "id": "db-reverse-lunge",
+      "zh": "啞鈴後跨弓箭步",
+      "youtubeId": "J9MpoAQCjos",
+      "title": "Dumbbell Reverse Lunge",
+      "channel": "The Strength Center",
+      "views": 825935,
+      "viewsText": "825,935 views",
+      "lengthText": null,
+      "queries": [
+        "dumbbell reverse lunge",
+        "reverse lunge dumbbells form shorts",
+        "how to reverse lunge dumbbell"
+      ],
+      "checkedAt": "2026-12-11T00:00:00+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "ljZA17b52FE",
+          "title": "How To Do Reverse Lunges #shorts",
+          "views": 144238
+        },
+        {
+          "youtubeId": "i3TNJmnInI0",
+          "title": "Dumbbell Reverse Lunge",
+          "views": 124912
+        }
+      ]
+    },
+    {
+      "id": "sissy-squat",
+      "zh": "西斯深蹲（扶架子）",
+      "youtubeId": "Cu2THH1IQDA",
+      "title": "Sissy Squat",
+      "channel": "Power Athlete",
+      "views": 708800,
+      "viewsText": "708,800 views",
+      "lengthText": null,
+      "queries": [
+        "sissy squat",
+        "sissy squat form shorts",
+        "how to sissy squat"
+      ],
+      "checkedAt": "2026-12-11T00:00:00+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "AYN-U5nZieY",
+          "title": "Sissy Squat Tutorial | Best Quad Isolation Exercise for Muscle Growth",
+          "views": 310001
+        },
+        {
+          "youtubeId": "FpA_Uz-ziJs",
+          "title": "Learn How to Sissy Squat #legday #squats #quads #lowerbodyworkout #fitness",
+          "views": 49711
+        }
+      ]
+    },
+    {
+      "id": "heel-elevated-goblet-squat",
+      "zh": "腳跟墊高高腳杯深蹲",
+      "youtubeId": "8_6qdQ-TaNY",
+      "title": "How to: Heel-Elevated Goblet Squat",
+      "channel": "Sami Leigh Fitness",
+      "views": 157281,
+      "viewsText": "157,281 views",
+      "lengthText": null,
+      "queries": [
+        "heel elevated goblet squat",
+        "heels elevated goblet squat quads shorts",
+        "how to heel elevated goblet squat"
+      ],
+      "checkedAt": "2026-12-11T00:00:00+00:00",
+      "shortsStatus": 200,
+      "thumbnailStatus": 200,
+      "alternates": [
+        {
+          "youtubeId": "FAzXRvQqDl0",
+          "title": "Heel Elevated Goblet Squats",
+          "views": 111649
+        },
+        {
+          "youtubeId": "dMI2eY8tvc0",
+          "title": "Heels Elevated DB Goblet Squat",
+          "views": 81058
+        }
+      ]
     }
   ]
 }
