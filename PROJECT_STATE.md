@@ -1,5 +1,7 @@
 # Daily Ten — Project State
 
+2026-12-11 **腿日：小腿推換成保加利亞分腿蹲（D34）**（分支 claude/leg-training-swap-5eid7i，CACHE v49，契約 runs/leg-split-squat/contract.md）：Cross「我要把小腿推換掉 其他更有效且普遍的腿部訓練」。腿日第 3 個動作 `leg-press-calf-press` → `bulgarian-split-squat`（複合、2–3 組 × 每邊 8–12 下、重量填兩個啞鈴合計）；腿日沒有小腿了。分腿蹲的備用：前弓箭步（從腿前伸展搬過來）、行走弓箭步、啞鈴後跨弓箭步；腿前伸展的備用改成單腿腿前伸展、西斯深蹲、腳跟墊高高腳杯深蹲。4 支新 Short 照 demo-shorts 方法查證（runs/leg-split-squat/reports/videos.md）；依據 5 篇論文（reports/evidence.md）。小腿推與 3 個小腿備用移出 `data/swaps.json`，`data/videos.json` 的登錄保留（舊課程卡照樣有示範）。舊的換動作對應（小腿推→任一備用、腿前伸展→分腿蹲／前弓箭步）自動失效，`cleanSwapMap` 會清掉。⚠️ 代理的假設：腿日預估 2040→2190 秒（約 34→37 分），這次以有效為先；要時間不變就拿掉內收肌器械。踩坑：① `validateSwaps` 規定備用 id 不可與任何課表動作 id 重複，所以把分腿蹲升成課表動作時，必須把它從腿前伸展的備用移走；② `check-repo` 規定 youtubeId 全站不重複，同一支影片不能掛兩個 id；③ qa-shoulder-back／qa-demo-shorts-alts 有寫死 D33 小腿的驗收，D34 由 qa-checker 改成新狀態。
+
 2026-12-09 **Cross 回覆兩個 🔒 提案**：「代理自己開網路沒問題」→ CLAUDE.md §10 加一條：連不到需要的網站時代理自己申請開網路；「不擋下」→ check-repo 不加「資料出現 demoQuery 就失敗」的關卡（撤回）。
 
 2026-12-09 **範圍二：77 個備用動作補上示範 Short**（CACHE v48，同一份契約 runs/demo-shorts/contract.md）：換動作清單裡的備用動作（健身房 53、伸展 24）原本從來沒有示範。用同一套方法研究（背景代理，每個候選看 4 張影格），`data/videos.json` 115 筆，健身房與伸展的每個備用動作都有 Short；畫面不用改（上一個 PR 的 `swapDemoHtml` 已經會顯示）。踩坑：研究選中的 4 支（seated-leg-curl、bulgarian-split-squat、barbell-rdl、child-pose）和原課表動作是同一支影片，`check-repo` 不准 youtubeId 重複 → 改用研究列的第一個備選（報告最後一段）。研究自己標「沒那麼確定」的 11 支列在報告裡。新 e2e `tests/e2e/alt-demos.spec.js`。把關兩輪：第 1 輪換兒童式（`VbeOZ8yH_4E`，觀看數較高也符合口令；「對錯比較開場」不能當否決理由，其他選片也接受對錯片）；第 2 輪換椅子屈體推（`MCBTDomXANM`）。定案規則：居家動作的口令寫椅子，示範就用椅子或家裡有的東西，不用健身房跳箱（椅子登階同理）。

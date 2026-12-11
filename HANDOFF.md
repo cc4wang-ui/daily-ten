@@ -1,5 +1,7 @@
 # Daily Ten — 下一個對話接手
 
+2026-12-11 腿日：小腿推換成保加利亞分腿蹲（D34），CACHE v49。先讀 PROJECT_STATE.md 第一段、runs/leg-split-squat/contract.md、runs/leg-split-squat/reports/evidence.md。
+
 2026-12-09 返工：D33 的 8 個新動作示範改成查證過的 YouTube Short，CACHE v47。先讀 PROJECT_STATE.md 第一段、runs/demo-shorts/contract.md、runs/demo-shorts/reports/videos.md。開發環境要用「Daily Ten 開發（含 YouTube）」，連不到 YouTube 就自己申請開網路。留給 Cross 真機確認：反向飛鳥、腿推機小腿推的縮圖點下去開 YouTube App 的 Short。範圍二（77 個備用動作）同日補齊，CACHE v48，報告 runs/demo-shorts/reports/videos-alternates.md；研究標「沒那麼確定」的 11 支在報告裡，Cross 看了覺得不對再換。
 
 2026-12-09 肩背加強＋小腿不用提踵機（D33）已做完，CACHE v46。先讀 PROJECT_STATE.md 第一段、runs/shoulder-back-calf/contract.md、reports/qa-shoulder-back-2.md（第 1 輪：reports/qa-shoulder-back-1.md）。留給 Cross 真機確認：健身房頁課表卡第二行有「約 43 分 · 肩 5 組 · 背 5 組」、反向飛鳥與腿推機小腿推的「在 YouTube 找示範」會開 YouTube App、實際練一堂的時間有沒有變長。下一輪可做（都要先問 Cross）：允許開發環境連 YouTube 後替 2 個新動作補驗證過的 Short；超級組（側平舉＋反向飛鳥）把手臂加回來而不加時間；每週肩背組數放進進度頁。

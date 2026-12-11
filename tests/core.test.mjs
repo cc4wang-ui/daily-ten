@@ -430,16 +430,17 @@ const OLD = {
 const oldTpl = (type) => OLD[type].map(([muscle, sets, kind]) => ({ muscle, sets, kind }));
 const sets = (type, muscle, tpl = gymData.templates[type]) => focusSets(tpl, [muscle]);
 
-test('D33 預估時間：每一類課都不比改版前長（同一公式）', () => {
+test('D33 預估時間：上半身與居家不比改版前長（同一公式）；腿日 D34 起 +150 秒', () => {
   assert.equal(estimateSeconds(oldTpl('upper'), rules, 'upper'), 2630);
   assert.equal(estimateSeconds(oldTpl('lower'), rules, 'lower'), 2040);
   assert.equal(estimateSeconds(oldTpl('home'), rules, 'home'), 2640);
-  for (const type of ['upper', 'lower', 'home']) {
+  for (const type of ['upper', 'home']) {
     const now = estimateSeconds(gymData.templates[type], rules, type), before = estimateSeconds(oldTpl(type), rules, type);
     assert.ok(now <= before, `${type}：${now} 秒 > 改版前 ${before} 秒`);
   }
   assert.equal(estimateSeconds(gymData.templates.upper, rules, 'upper'), 2555);
-  assert.equal(estimateSeconds(gymData.templates.lower, rules, 'lower'), 2040);
+  /* D34（2026-12-11）：小腿推（孤立，休息 75 秒）換成保加利亞分腿蹲（複合，休息 150 秒）：2 組 × 75 秒＝+150 秒。⚠️ 代理的假設：這次以有效為先。 */
+  assert.equal(estimateSeconds(gymData.templates.lower, rules, 'lower'), 2190);
   assert.equal(estimateSeconds(gymData.templates.home, rules, 'home'), 2640);
   assert.equal(estimateSeconds([], rules, 'upper'), 0);
   assert.equal(estimateSeconds(gymData.templates.upper, { rest: rules.rest }, 'upper'), 2555, '沒有 estimate 規則時用預設 40／60 秒');
@@ -462,18 +463,55 @@ test('D33 肩、背分開算：上半身與居家的肩和背「各自」都比�
   assert.equal(focusSets(null, ['back']), 0);
 });
 
-test('D33 小腿：主動作不需要提踵機，備用 ≥3 個而且都不是提踵', () => {
-  const calf = gymData.templates.lower.filter((e) => e.muscle === 'calves');
-  assert.equal(calf.length, 1);
-  assert.equal(calf[0].id, 'leg-press-calf-press');
-  assert.ok(!/提踵/.test(calf[0].name) && /腿推機/.test(calf[0].cue));
-  const alts = gymAlternatives(swaps, calf[0].id);
-  assert.ok(alts.length >= 3);
+/* ---------- 腿日換分腿蹲（2026-12-11，D34；runs/leg-split-squat/contract.md） ---------- */
+const LUNGE = /分腿蹲|弓箭步|lunge|split-squat/;
+test('D34 腿日：小腿推換成保加利亞分腿蹲（複合、練腿）；腿日沒有小腿動作', () => {
+  const lower = gymData.templates.lower;
+  assert.deepEqual(lower.map((e) => e.id), ['squat', 'rdl', 'bulgarian-split-squat', 'adductor-machine', 'leg-curl', 'leg-extension']);
+  assert.equal(lower.filter((e) => e.muscle === 'calves').length, 0);
+  assert.ok(!lower.some((e) => /小腿推|提踵|calf/.test(`${e.name} ${e.id}`)));
+  const bss = lower[2];
+  assert.deepEqual([bss.name, bss.kind, bss.muscle, bss.sets, bss.reps], ['保加利亞分腿蹲', 'compound', 'legs', '2–3', '8–12']);
+  assert.match(bss.cue, /每一邊/); assert.match(bss.cue, /兩個啞鈴加起來/);
+  assert.match(gymData.changeNotes.lower, /保加利亞分腿蹲/);
+  assert.match(gymData.changeNotes.lower, /34→37 分/);
+  assert.equal(Math.round(estimateSeconds(lower, rules, 'lower') / 60), 37);
+});
+
+test('D34 分腿蹲的備用：≥3 個、都是分腿蹲／弓箭步、sets／reps 照原動作；腿前伸展的備用不再有分腿蹲或弓箭步', () => {
+  const alts = gymAlternatives(swaps, 'bulgarian-split-squat');
+  assert.deepEqual(alts.map((a) => a.id), ['forward-lunge', 'walking-lunge', 'db-reverse-lunge']);
   for (const a of alts) {
-    assert.ok(!/提踵|calf-raise/.test(`${a.name} ${a.id}`), `${a.id} 還是提踵`);
-    assert.ok(/不是提踵/.test(a.cue), `${a.id} 口令沒說明`);
+    assert.match(`${a.name} ${a.id}`, LUNGE, `${a.id} 不是同一動作模式`);
+    assert.deepEqual([a.kind, a.sets, a.reps], ['compound', '2–3', '8–12'], a.id);
+    assert.match(a.cue, /每一邊/, a.id);
   }
-  assert.equal(gymAlternatives(swaps, 'calf-raise').length, 0, '舊的提踵備用表已移除');
+  const le = gymAlternatives(swaps, 'leg-extension');
+  assert.deepEqual(le.map((a) => a.id), ['single-leg-extension', 'sissy-squat', 'heel-elevated-goblet-squat']);
+  for (const a of le) {
+    assert.doesNotMatch(`${a.name} ${a.id}`, LUNGE, `${a.id} 會讓同一堂做兩次分腿蹲／弓箭步`);
+    assert.deepEqual([a.sets, a.reps], ['2–3', '10–15'], a.id);
+  }
+  assert.ok(le.every((a) => /大腿前側/.test(a.cue) || a.id === 'single-leg-extension'), '腿前伸展的備用都練大腿前側');
+  assert.equal(gymAlternatives(swaps, 'leg-press-calf-press').length, 0, '小腿推的備用表已移除');
+  assert.deepEqual(validateSwaps(swaps, gymData, stretchData), []);
+});
+
+test('D34 換過分腿蹲的舊紀錄：預填到新的分腿蹲；加重照腿日的 5 kg（兩個啞鈴合計）', () => {
+  const prev = { id: 'g0', date: '2026-12-01', label: 'Lower A', type: 'lower', startedAt: '2026-12-01T18:00:00+09:00', finishedAt: '2026-12-01T19:00:00+09:00', exercises: [{ id: 'bulgarian-split-squat', name: '保加利亞分腿蹲', kind: 'compound', sets: [{ weight: 20, reps: 12, done: true }, { weight: 20, reps: 12, done: true }] }] };
+  const d = buildDraft('Lower A', gymData, [prev], rules, { id: 'g1', date: '2026-12-11', startedAt: '2026-12-11T18:00:00+09:00' });
+  const ex = d.exercises[2];
+  assert.equal(ex.id, 'bulgarian-split-squat'); assert.equal(ex.swappedFrom, null);
+  assert.deepEqual(ex.sets.map((x) => [x.weight, x.reps, x.done]), [[20, 12, false], [20, 12, false]]);
+  assert.match(ex.suggestion, /加 5 kg（25 kg）/);
+  /* 換成行走弓箭步：用自己的 id 查紀錄，第一次從頭開始 */
+  const w = buildDraft('Lower A', gymData, [prev], rules, { id: 'g2', date: '2026-12-11', startedAt: '2026-12-11T18:00:00+09:00', swaps: { 'bulgarian-split-squat': 'walking-lunge' }, swapsData: swaps });
+  assert.equal(w.exercises[2].id, 'walking-lunge'); assert.equal(w.exercises[2].swappedFrom, 'bulgarian-split-squat');
+  assert.equal(w.exercises[2].sets.length, 2); assert.equal(w.exercises[2].last, null);
+  /* 西斯深蹲沒抱槓片（0 kg）也能照次數進步 */
+  const sissy = resolveGymTemplate(gymData.templates.lower[5], { 'leg-extension': 'sissy-squat' }, swaps);
+  assert.equal(sissy.id, 'sissy-squat');
+  assert.equal(progression(sissy, [{ weight: 0, reps: 11 }, { weight: 0, reps: 12 }], 'lower', rules).reps, 12);
 });
 
 test('D33 平板臥推變成上斜臥推的備用：換過去時舊的平板臥推紀錄照樣預填', () => {
@@ -493,7 +531,17 @@ test('D33 舊資料：舊的換動作對應（平板臥推、提踵）不影響�
   assert.deepEqual(up.exercises.map((e) => e.id), ['incline-db-press', 'lat-pulldown', 'machine-lateral-raise', 'upper-back-row', 'reverse-fly', 'bicep-curl', 'tricep-extension']);
   assert.equal(up.exercises[2].sets.length, 3, '側平舉的備用也是 3 組');
   const lo = buildDraft('Lower A', gymData, [], rules, { id: 'l', date: '2026-12-09', startedAt: '2026-12-09T18:00:00+09:00', swaps: old, swapsData: swaps });
-  assert.equal(lo.exercises[2].id, 'leg-press-calf-press');
+  assert.equal(lo.exercises[2].id, 'bulgarian-split-squat', 'D34 起腿日第 3 個是分腿蹲');
+  /* D34 舊資料：小腿推的換動作對應、把腿前伸展換成分腿蹲／前弓箭步的對應 → 都失效、回到課表原動作（資料不刪） */
+  const d34 = { 'leg-press-calf-press': 'tibialis-raise', 'leg-extension': 'bulgarian-split-squat' };
+  const lo2 = buildDraft('Lower A', gymData, [], rules, { id: 'l2', date: '2026-12-11', startedAt: '2026-12-11T18:00:00+09:00', swaps: d34, swapsData: swaps });
+  assert.deepEqual(lo2.exercises.map((e) => e.id), ['squat', 'rdl', 'bulgarian-split-squat', 'adductor-machine', 'leg-curl', 'leg-extension']);
+  assert.equal(new Set(lo2.exercises.map((e) => e.id)).size, 6, '同一堂沒有重複動作');
+  assert.deepEqual(cleanSwapMap({ ...d34, 'leg-extension': 'forward-lunge' }, 'gym', swaps), {});
+  assert.deepEqual(activeSwapCounts(d34, {}, swaps), { gym: 0, stretch: 0, total: 0 });
+  const legacyLower = { id: 'y', date: '2026-12-10', label: 'Lower A', type: 'lower', startedAt: '2026-12-10T18:00:00+09:00', finishedAt: '2026-12-10T19:00:00+09:00', exercises: [{ id: 'squat', name: '深蹲或腿推', kind: 'compound', sets: [{ weight: 80, reps: 8, done: true }] }, { id: 'leg-press-calf-press', name: '腿推機小腿推', kind: 'isolation', sets: [{ weight: 100, reps: 12, done: true }] }] };
+  assert.equal(sessionResult(legacyLower, rules).result, 'complete');
+  assert.equal(parseV4({ v4: { ...defaultV4(), gym: { sessions: [legacyLower], draft: { ...legacyLower, finishedAt: null } } } }).gym.draft.exercises[1].id, 'leg-press-calf-press');
   assert.deepEqual(cleanSwapMap(old, 'gym', swaps), { 'lateral-raise': 'machine-lateral-raise' });
   assert.deepEqual(activeSwapCounts(old, { 'cat-cow': 'seated-cat-cow', gone: 'x' }, swaps), { gym: 1, stretch: 1, total: 2 });
   assert.deepEqual(activeSwapCounts(null, undefined, swaps), { gym: 0, stretch: 0, total: 0 });
@@ -508,9 +556,13 @@ test('D33 舊資料：舊的換動作對應（平板臥推、提踵）不影響�
 
 test('返工 2026-12-09：D33 的 8 個動作都有查證過的 Short（反向飛鳥、腿推機小腿推＋小腿／後三角備用）', () => {
   const byId = new Map(videos.items.map((v) => [v.id, v]));
-  const d33 = ['reverse-fly', 'leg-press-calf-press', ...gymAlternatives(swaps, 'reverse-fly').map((a) => a.id), ...gymAlternatives(swaps, 'leg-press-calf-press').map((a) => a.id)];
+  /* D34 起小腿推與它的 3 個備用不在課表與備用表，但影片登錄保留（舊課程卡照樣看得到示範）。 */
+  const d33 = ['reverse-fly', 'leg-press-calf-press', ...gymAlternatives(swaps, 'reverse-fly').map((a) => a.id), 'tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'];
   assert.equal(d33.length, 8);
-  for (const id of d33) {
+  /* D34：分腿蹲、它的 3 個備用、腿前伸展的 2 個新備用，都有查證過的 Short（不用 YouTube 搜尋） */
+  const d34 = ['bulgarian-split-squat', ...gymAlternatives(swaps, 'bulgarian-split-squat').map((a) => a.id), 'sissy-squat', 'heel-elevated-goblet-squat'];
+  assert.equal(d34.length, 6);
+  for (const id of [...d33, ...d34]) {
     const v = byId.get(id);
     assert.ok(v, `${id} 沒有 Short`);
     assert.match(v.youtubeId, /^[A-Za-z0-9_-]{11}$/);
@@ -520,19 +572,18 @@ test('返工 2026-12-09：D33 的 8 個動作都有查證過的 Short（反向�
   }
 });
 
-test('D33 只用體重的小腿備用（原地彈跳、脛前肌抬起）：做到頂端時建議換難一點的做法，不寫加幾 kg', () => {
-  const alts = gymAlternatives(swaps, 'leg-press-calf-press');
-  assert.deepEqual(alts.filter((a) => a.bodyweight === true).map((a) => a.id), ['tibialis-raise', 'pogo-hop']);
-  const pogo = resolveGymTemplate(gymData.templates.lower[2], { 'leg-press-calf-press': 'pogo-hop' }, swaps);
+test('D33 只用體重的健身房動作（bodyweight: true）：做到頂端時建議換難一點的做法，不寫加幾 kg', () => {
+  /* D34 起備用表裡沒有只用體重的健身房動作了（原地彈跳、脛前肌抬起隨小腿推移除）；規則留著，用同樣欄位的動作測。 */
+  assert.deepEqual(Object.values(swaps.gym).flat().filter((a) => a.bodyweight === true), []);
+  const pogo = { id: 'pogo-hop', name: '原地彈跳', sets: '2–3', reps: '10–15', kind: 'isolation', bodyweight: true, cue: '只用腳踝彈跳。' };
   const top = progression(pogo, [{ weight: 0, reps: 15 }, { weight: 0, reps: 15 }], 'lower', rules);
   assert.equal(top.kind, 'harder');
   assert.doesNotMatch(top.text, /kg/);
   assert.match(top.text, /單腳/);
   const mid = progression(pogo, [{ weight: 0, reps: 11 }, { weight: 0, reps: 12 }], 'lower', rules);
   assert.equal(mid.kind, 'reps'); assert.equal(mid.reps, 12); assert.doesNotMatch(mid.text, /kg/);
-  /* 腳尖農夫走要拿啞鈴，照原本加重量 */
-  const walk = resolveGymTemplate(gymData.templates.lower[2], { 'leg-press-calf-press': 'tiptoe-farmer-walk' }, swaps);
-  assert.equal(progression(walk, [{ weight: 20, reps: 15 }, { weight: 20, reps: 15 }], 'lower', rules).kind, 'weight');
+  /* 要拿啞鈴的照原本加重量 */
+  assert.equal(progression({ ...pogo, bodyweight: false }, [{ weight: 20, reps: 15 }, { weight: 20, reps: 15 }], 'lower', rules).kind, 'weight');
   /* 居家仍是原本的說法（彈力帶握短） */
   assert.match(progression(gymData.templates.home[0], [{ weight: 0, reps: 15 }], 'home', rules).text, /彈力帶握短/);
 });

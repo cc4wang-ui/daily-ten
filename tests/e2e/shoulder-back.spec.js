@@ -47,38 +47,7 @@ test('上半身課表卡：約 43 分、肩 5 組、背 5 組、改版說明；7
   await expect(page.locator('a[href*="search_query"]')).toHaveCount(0);
 });
 
-test('腿日：小腿是腿推機小腿推；按「換」的 3 個備用都不是提踵、各有示範 Short；時間與改版前相同', async ({ page }) => {
-  await openApp(page);
-  await gotoTab(page, 's-gym');
-  await page.click('[data-gym-type="lower"]');
-  const body = page.locator('#gym-body');
-  await expect(body).toContainText('下一次：Lower A');
-  await expect(body.locator('.card-sub').first()).toHaveText('腿日 · 6 個動作 · 本週 0/4');
-  await expect(body.locator('.card-meta')).toHaveText('約 34 分');
-  await expect(body.locator('.change-note')).toContainText('腳尖農夫走');
-  const calf = body.locator('.list').first().locator('.row').nth(2);
-  await expect(calf).toContainText('腿推機小腿推');
-  await expect(calf.locator('a.thumb')).toHaveAttribute('href', SHORT('leg-press-calf-press'));
-  await page.click('[data-list-swap="leg-press-calf-press"]');
-  const panel = body.locator('.swap-panel');
-  await expect(panel.locator('.swap-opt[data-alt]')).toHaveCount(3);
-  const names = await panel.locator('.swap-opt[data-alt] .swap-name').allInnerTexts();
-  expect(names.map((t) => t.trim())).toEqual(['腳尖農夫走', '脛前肌抬起（小腿前側）', '原地彈跳']);
-  for (const n of names) expect(n).not.toContain('提踵');
-  await expect(panel.locator('.swap-demo a')).toHaveCount(3);
-  for (const [i, id] of ['tiptoe-farmer-walk', 'tibialis-raise', 'pogo-hop'].entries()) {
-    await expect(panel.locator('.swap-demo a').nth(i)).toHaveAttribute('href', SHORT(id));
-    await expect(panel.locator('.swap-demo a').nth(i)).toHaveAttribute('target', '_blank');
-  }
-  await expect(page.locator('a[href*="search_query"]')).toHaveCount(0);
-  // 換成脛前肌抬起：課表卡跟著換、預估時間不變
-  await panel.locator('.swap-opt[data-alt="tibialis-raise"]').click();
-  await expect(calf).toContainText('脛前肌抬起');
-  await expect(calf).toContainText('已替換');
-  await expect(calf.locator('a.thumb')).toHaveAttribute('href', SHORT('tibialis-raise'));
-  await expect(body.locator('.card-meta')).toHaveText('約 34 分');
-  expect((await liveV4(page)).gym.swaps).toEqual({ 'leg-press-calf-press': 'tibialis-raise' });
-});
+/* 腿日的小腿測試：D34（2026-12-11）小腿推換成保加利亞分腿蹲，改由 tests/e2e/leg-split-squat.spec.js 驗。 */
 
 test('居家全身：約 44 分、肩 5 組、背 4 組；伏地挺身 2 組、划船 4 組、開肩 3 組、死蟲式 1 組', async ({ page }) => {
   await openApp(page);
