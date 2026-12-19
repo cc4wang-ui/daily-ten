@@ -6,8 +6,9 @@
    健康數字（秒數、次數、分鐘、百分比）與說明文字全部來自 data/vitality.json；這個檔只有按鈕字與版面。
    螢幕恆亮：三個引導跑起來時要求 Wake Lock，不支援就顯示提示（見 wakeOn）。
    完成 → 寫入 state.v4.vitality → toast「+N XP」＋10 秒內可復原 → 回 s-vitality。
-   節奏遊戲（D35，契約 runs/pf-rhythm/contract.md）：骨盆底肌的另一種跑法。同一份 pfSegments()，前面加預備拍；
-   音符軌往下掉到線上＝該收了。收的時候按住大按鈕、放的時候鬆手、快收每下點 1 次；計分在 js/game/rhythm.js，音樂在 rhythm-audio.js。
+   節奏遊戲（太鼓式，D36，契約 runs/pf-taiko/contract.md；取代 D35 的玩法）：骨盆底肌的另一種跑法。同一份 pfSegments()，前面加預備拍。
+   音符由右往左流向判定圈；紅色＝收（按「咚」，長條要按住），藍色＝放（打「咔」）。譜面與計分在 js/game/rhythm.js，
+   畫面與輸入在 rhythm-view.js，音樂與打擊音在 rhythm-audio.js；這個檔管時間、暫停、螢幕恆亮、存檔與結果頁。
    手機量不到肌肉：分數只代表手指的節奏，不影響組數與 XP。做完一樣記 1 組，另存當天最佳準確度（pfBest）。 */
 import { $, esc, activeScreen } from './dom.js';
 import { icon } from './icons.js';
@@ -16,8 +17,9 @@ import { summary, rules, vitalityData, v4, commit, now } from './model.js';
 import { parseVitality, setVitalityPf, setVitalityPfBest, setVitalityAerobic, addVitalitySs, removeVitalitySs, setVitalitySsStage, VITALITY_LIMITS as VL } from '../state/v4.js';
 import { gameDay } from '../game/core.js';
 import { vitalityWeek, hrZones, planForWeek, pfSegments, aerobicSegments, ssAdvice } from '../game/vitality.js';
-import { rhythmConfig, rhythmChart, noteDeadline, restDeadline, scoreNote, rhythmSummary } from '../game/rhythm.js';
+import { rhythmConfig, rhythmChart, createRhythmGame } from '../game/rhythm.js';
 import { createRhythmAudio } from './rhythm-audio.js';
+import { rhythmSetupHtml, rhythmSoundRowHtml, rhythmStageHtml, rhythmResultHtml, mountRhythmStage } from './rhythm-view.js';
 import { showToast, undoMs } from './toast.js';
 
 const TICK_MS = 200; // 畫面更新間隔（不是健康數字）
@@ -82,7 +84,8 @@ async function wakeOn() {
 function wakeOff() { const w = wake; wake = null; if (w) { try { const p = w.release(); if (p && p.catch) p.catch(() => {}); } catch { /* 已放掉 */ } } }
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible' || !run || run.mode !== 'run') return;
+    if (!run || run.mode !== 'run') return;
+    if (document.visibilityState !== 'visible') { if (run.rhythm && !run.paused) togglePause(); return; } // 節奏遊戲：切走或鎖螢幕就自動暫停（回來不會整段漏掉）
     sync(); // 鎖螢幕或切走再回來：先用時間戳把畫面追上
     wakeOn();
   });
@@ -106,7 +109,7 @@ function togglePause() {
   const b = $('vg-pause');
   if (b) { b.innerHTML = `${icon(run.paused ? 'play' : 'pause', { size: 20 })}${run.paused ? '繼續' : '暫停'}`; b.setAttribute('aria-pressed', String(run.paused)); }
   const c = $('vg-circle'); if (c) c.classList.toggle('paused', run.paused);
-  if (run.rhythm) { if (run.paused) pressUp(); else if (run.rhythm.audio) run.rhythm.audio.resume(); }
+  if (run.rhythm) pauseRhythm(run.paused);
   sync();
 }
 const frame = (body) => `<div class="inner guide vg"><div class="bar"><button type="button" class="icon-btn" id="vg-exit" aria-label="離開">${icon('close')}</button><span class="timer num" id="vg-bar"></span><span style="width:44px"></span></div>${body}</div>`;
@@ -136,18 +139,17 @@ function startRun(segs, extra = {}) {
 }
 function sync() {
   if (!run || run.mode !== 'run') return;
-  if (run.kind === 'ss') syncSs(); else syncSegments();
+  if (run.rhythm) syncRhythm(); else if (run.kind === 'ss') syncSs(); else syncSegments();
 }
 function syncSegments() {
   const el = elapsedMs();
-  if (el >= run.total) { if (run.rhythm) finishRhythm(); else if (run.kind === 'pf') finishPf(); else finishAerobic(false); return; }
+  if (el >= run.total) { if (run.kind === 'pf') finishPf(); else finishAerobic(false); return; }
   const i = run.ends.findIndex((e) => e > el);
   if (i !== run.idx) {
     const prev = run.idx < 0 ? null : run.segs[run.idx];
     run.idx = i;
     const seg = run.segs[i];
-    if (run.rhythm) paintPfSegment(seg); // 節奏遊戲：音樂就是提示，不另外嗶
-    else if (run.kind === 'pf') { paintPfSegment(seg); if (prev && seg.kind !== 'fast') beep(1); else if (prev && prev.kind !== 'fast') beep(2); }
+    if (run.kind === 'pf') { paintPfSegment(seg); if (prev && seg.kind !== 'fast') beep(1); else if (prev && prev.kind !== 'fast') beep(2); }
     else { paintAerobicSegment(seg, i); if (prev) beep(1); }
   }
   const seg = run.segs[i];
@@ -157,7 +159,6 @@ function syncSegments() {
   const totalLeft = `剩 ${fmtClock(Math.ceil((run.total - el) / SEC))}`;
   setText('vg-total', totalLeft);
   const bar = $('vg-prog'); if (bar) bar.style.setProperty('--p', (el / run.total).toFixed(3));
-  if (run.rhythm) paintRhythm(el);
 }
 
 /* ---------- 骨盆底肌 ---------- */
@@ -175,20 +176,28 @@ function paintPfSetup() {
       <p class="vg-k">口令重點</p><ul class="vg-list">${[C.hold, C.body, C.breath, C.rule].filter(Boolean).map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
       <p class="vg-k">這一組</p><p class="vg-v" id="vg-plan">慢收：收 ${o.hold} 秒、放 ${pfRelax(row, o.hold)} 秒 × ${o.slowReps} 下${row.fast ? `<br>快收：${o.fastReps} 下` : ''}<br>約 ${fmtClock(total)}</p>
       ${holdPick}${slow}${fast}</div>
-    <div class="vg-card" id="rg-how"><p class="vg-k">節奏遊戲怎麼玩</p><ul class="vg-list">
-      <li>長條碰到線：收緊，同時按住大按鈕。長條走完：放鬆，同時鬆手。</li>
-      <li>放鬆時手指離開按鈕。放鬆時還按著，那一下會扣分。</li>
-      <li>圓點碰到線：快收 1 下，同時點 1 下。連點不算。</li>
-      <li>手指跟著肌肉走。手機量不到肌肉，分數只看節奏。</li>
-      <li>音樂跟著設定頁的「提示音」。手機開靜音時沒有聲音，照樣能玩。</li></ul>${bestEver() ? `<p class="vg-v" id="rg-setup-best">歷來最佳 <span class="num">${bestEver()}%</span></p>` : ''}</div>
-    <button type="button" class="btn btn-primary" id="vg-rhythm">${icon('play', { size: 20 })}開始節奏遊戲</button>
-    <button type="button" class="btn" id="vg-start">${icon('play', { size: 20 })}安靜計時（不用按）</button>
+${rhythmSetupHtml({ songs: rhythmConfig(rules()).songs, song: pickedSong().id, best: bestEver() })}
+    <div class="rg-cta"><button type="button" class="btn btn-primary" id="vg-rhythm">${icon('play', { size: 20 })}開始節奏遊戲</button>
+      <button type="button" class="btn" id="vg-start">${icon('play', { size: 20 })}安靜計時（不用按）</button></div>
     <ul class="vg-list small">${(D.pf.limits || []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
     <p class="vg-links">${whyLink(D.tasks.pf.handbook)}</p>`);
   $('guide').querySelectorAll('[data-hold]').forEach((b) => { b.onclick = () => { run.opts.hold = Number(b.dataset.hold); paintPfSetup(); }; });
   wireSteppers({ slowReps: row.slow.reps, fastReps: row.fast ? row.fast.reps : { min: 0, max: 0 } }, paintPfSetup);
   $('vg-start').onclick = startPf;
   $('vg-rhythm').onclick = startPfRhythm;
+  /* 曲子與聲音就地更新（不重畫整頁，畫面不會跳回最上面） */
+  const songs = [...$('guide').querySelectorAll('[data-song]')];
+  songs.forEach((b) => { b.onclick = () => { songPick = b.dataset.song; songs.forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }; });
+  paintSoundRow();
+}
+function paintSoundRow() {
+  const row = $('rg-soundrow');
+  if (!row) return;
+  const on = v4().settings.sound !== false;
+  row.dataset.sound = on ? 'on' : 'off';
+  row.innerHTML = rhythmSoundRowHtml(on);
+  const b = $('rg-sound-on');
+  if (b) b.onclick = async () => { v4().settings.sound = true; await commit(); paintSoundRow(); };
 }
 function startPf() {
   const D = vitalityData();
@@ -207,11 +216,10 @@ function startPf() {
 }
 function paintPfSegment(seg) {
   const C = vitalityData().pf.cues || {};
-  const word = seg.kind === 'hold' ? '收' : seg.kind === 'relax' ? '放' : seg.kind === 'lead' ? '預備' : '快收';
-  setText('vg-step', seg.kind === 'fast' ? '快收' : seg.kind === 'lead' ? '預備' : '慢收');
+  const word = seg.kind === 'hold' ? '收' : seg.kind === 'relax' ? '放' : '快收';
+  setText('vg-step', seg.kind === 'fast' ? '快收' : '慢收');
   setText('vg-phase', word);
-  setText('vg-cue', seg.kind === 'hold' ? C.hold || '' : seg.kind === 'relax' ? C.relax || '' : seg.kind === 'lead' ? '聽倒數的拍子，長條碰到線就開始。' : C.fast || '');
-  setText('rg-hint', seg.kind === 'hold' ? '按住' : seg.kind === 'relax' ? '鬆手' : seg.kind === 'lead' ? '先不要按' : '每下點 1 次');
+  setText('vg-cue', seg.kind === 'hold' ? C.hold || '' : seg.kind === 'relax' ? C.relax || '' : C.fast || '');
   const c = $('vg-circle');
   if (c) {
     c.style.setProperty('--vg-dur', `${seg.seconds}s`);
@@ -224,7 +232,7 @@ function paintPfSegment(seg) {
 }
 function paintPfRep() {
   const seg = run.segs[run.idx];
-  setText('vg-rep', seg.kind === 'lead' ? '' : `第 ${seg.rep} / ${seg.of} 下`);
+  setText('vg-rep', `第 ${seg.rep} / ${seg.of} 下`);
 }
 async function finishPf() {
   const date = vitDay();
@@ -237,9 +245,9 @@ async function finishPf() {
   await recordWithUndo(`${title} 第 ${next} 組`, () => setVitalityPf(v4(), date, next), () => setVitalityPf(v4(), date, cur));
 }
 
-/* ---------- 骨盆底肌：節奏遊戲（D35） ---------- */
-const LANE_PPS = 36; // 音符軌每秒走幾 px（版面數字，不是健康數字）
-const JUDGE = { perfect: '完美', good: '不錯', miss: '漏掉' };
+/* ---------- 骨盆底肌：節奏遊戲（太鼓式，D36） ---------- */
+let songPick = null; // 這次開 App 選的曲子。不存檔（state 結構不變）；重開 App 回到第一首。
+const pickedSong = () => { const songs = rhythmConfig(rules()).songs; return songs.find((x) => x.id === songPick) || songs[0]; };
 const bestEver = () => Math.max(0, ...Object.values(vit().days).map((d) => d.pfBest || 0));
 function startPfRhythm() {
   const D = vitalityData();
@@ -247,28 +255,22 @@ function startPfRhythm() {
   if (!pf.length) return;
   const cfg = rhythmConfig(rules());
   const chart = rhythmChart(pf, cfg);
-  const audio = v4().settings.sound === false ? null : createRhythmAudio(chart, cfg);
-  if (audio) audio.resume(); // 要在這次點擊裡啟動，iOS 才會出聲
-  startRun(cfg.leadSeconds > 0 ? [{ kind: 'lead', seconds: cfg.leadSeconds }, ...pf] : pf, { rhythm: { cfg, chart, audio, presses: [], results: [], next: 0, restNext: 0, down: false }, raf: null });
-  const px = (ms) => ((ms * LANE_PPS) / SEC).toFixed(1);
-  const notes = chart.notes.map((n, i) => (n.type === 'hold'
-    ? `<i class="rg-note hold" data-i="${i}" style="bottom:${px(n.t0)}px;height:${px(n.t1 - n.t0)}px"></i>`
-    : `<i class="rg-note tap" data-i="${i}" style="bottom:${px(n.t0)}px"></i>`)).join('');
-  show(`<p class="step" id="vg-step"></p>
-    <div class="ringbar" aria-hidden="true"><i id="vg-prog"></i></div>
-    <div class="rg-hud"><span class="rg-acc">準確 <b class="num" id="rg-acc">0%</b></span><span id="rg-judge" aria-live="polite"></span><span class="num" id="rg-combo"></span></div>
-    <div class="rg-lane" id="rg-lane" aria-hidden="true" data-audio="${audio ? 'on' : 'off'}"><div class="rg-track" id="rg-track">${notes}</div><i class="rg-line"></i></div>
-    <button type="button" class="rg-pad" id="rg-pad" aria-label="收的時候按住，放的時候鬆手"><span id="vg-phase"></span><span id="vg-count" class="num"></span><span id="rg-hint"></span></button>
-    <p class="vg-rep" id="vg-rep"></p>
-    <p class="cue" id="vg-cue"></p>
-    <p class="next num" id="vg-total"></p>
-    <div class="btn-row">${pauseBtn()}</div>${WAKE_HINT}`);
-  const pad = $('rg-pad');
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch { /* 舊瀏覽器 */ } pressDown(); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, pressUp);
-  pad.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('keydown', onRhythmKey);
-  document.addEventListener('keyup', onRhythmKey);
+  const song = pickedSong();
+  const soundOn = v4().settings.sound !== false;
+  /* 聲音一定要在這次點擊裡啟動（iOS 規定）。提示音關閉＝完全不建立音訊。 */
+  const audio = soundOn ? createRhythmAudio(chart, cfg, { song: song.id }) : null;
+  if (audio) { audio.startMedia(); audio.resume(); }
+  const game = createRhythmGame(chart, cfg);
+  const C = D.pf.cues || {};
+  Object.assign(run, { mode: 'run', base: Date.now(), paused: false, pausedAt: null, total: chart.total + cfg.outroBeats * chart.beat, raf: null, rhythm: { cfg, chart, game, audio, view: null } });
+  show(`${rhythmStageHtml({ cfg, audio: audio ? 'on' : soundOn ? 'none' : 'off' })}
+    <div class="btn-row rg-foot">${pauseBtn()}<button type="button" class="btn rg-sound" id="rg-sound" disabled></button></div>${WAKE_HINT}`);
+  run.rhythm.view = mountRhythmStage({
+    chart, cfg, game, audio, songLabel: song.label,
+    cues: { lead: '紅色碰到圈圈：收緊，按住「咚」。', hold: C.hold || '', relax: C.relax || '', fast: C.fast || '' },
+    elapsed: elapsedMs,
+    active: () => !!run && !!run.rhythm && run.mode === 'run' && !run.paused
+  });
   tickStart();
   rafLoop();
 }
@@ -277,82 +279,34 @@ function rafLoop() {
   sync();
   if (run && run.rhythm && run.mode === 'run') run.raf = requestAnimationFrame(rafLoop);
 }
-/* 鍵盤：空白鍵＝大按鈕（焦點在其他按鈕上時不搶） */
-function onRhythmKey(e) {
-  if (e.code !== 'Space' || !run || !run.rhythm || run.mode !== 'run') return;
-  const b = e.target && e.target.closest ? e.target.closest('button') : null;
-  if (b && b.id !== 'rg-pad') return;
-  e.preventDefault();
-  if (e.type === 'keydown') { if (!e.repeat) pressDown(); } else pressUp();
-}
-function pressDown() {
-  if (!run || !run.rhythm || run.mode !== 'run' || run.paused || run.rhythm.down) return;
-  const R = run.rhythm;
-  R.down = true;
-  R.presses.push({ down: elapsedMs(), up: null });
-  if (R.audio) R.audio.resume();
-  const pad = $('rg-pad'); if (pad) pad.classList.add('down');
-}
-function pressUp() {
-  if (!run || !run.rhythm || !run.rhythm.down) return;
-  const R = run.rhythm, last = R.presses[R.presses.length - 1];
-  R.down = false;
-  if (last && last.up == null) last.up = Math.min(elapsedMs(), run.total);
-  const pad = $('rg-pad'); if (pad) pad.classList.remove('down');
-}
-function paintHud(i, res, text) {
-  const R = run.rhythm, s = rhythmSummary(R.results, R.cfg);
-  setText('rg-acc', `${s.accuracy}%`);
-  setText('rg-combo', s.combo > 1 ? `連續 ${s.combo}` : '');
-  const j = $('rg-judge');
-  if (j) { j.textContent = text || JUDGE[res.label]; j.dataset.l = res.label; j.classList.remove('in'); void j.offsetWidth; j.classList.add('in'); }
-  const n = $('rg-track') && $('rg-track').querySelector(`[data-i="${i}"]`);
-  if (n) { n.classList.remove('perfect', 'good', 'miss'); n.classList.add(res.label); }
-}
-function judgeNext(el) {
-  const R = run.rhythm, i = R.next;
-  const res = scoreNote(R.chart.notes[i], R.presses, R.cfg, el);
-  R.results.push(res);
-  R.next = i + 1;
-  paintHud(i, res);
-}
-/* 放鬆時段結算：已經定案的長音符，後面的放鬆時段走完時再算一次；放鬆時按著 → 那一條的分數往下改，畫面寫「放鬆時不要按」。
-   force＝整輪結束，不等時間，全部結算。 */
-function settleRests(el, force) {
-  const R = run.rhythm;
-  while (R.restNext < R.next) {
-    const i = R.restNext, note = R.chart.notes[i], d = restDeadline(note, R.cfg);
-    if (d != null && el < d && !force) break;
-    R.restNext = i + 1;
-    if (d == null) continue;
-    const res = scoreNote(note, R.presses, R.cfg, el);
-    if (res.score < R.results[i].score) { R.results[i] = res; paintHud(i, res, '放鬆時不要按'); }
-  }
-}
-function paintRhythm(el) {
-  const R = run.rhythm;
-  const tr = $('rg-track'); if (tr) tr.style.transform = `translateY(${((el * LANE_PPS) / SEC).toFixed(1)}px)`;
+function syncRhythm() {
+  const R = run.rhythm, el = elapsedMs();
+  if (el >= run.total) { finishRhythm(); return; }
   if (R.audio && !run.paused) R.audio.tick(el);
-  while (R.next < R.chart.notes.length && el >= noteDeadline(R.chart.notes[R.next], R.cfg)) judgeNext(el);
-  settleRests(el, false);
+  R.view.frame(el);
+  setText('vg-bar', `剩 ${fmtClock(Math.ceil(Math.max(0, R.chart.total - el) / SEC))}`);
+}
+/* 暫停：手指全部算放開、音樂立刻停；繼續：音樂接回來 */
+function pauseRhythm(paused) {
+  const R = run.rhythm;
+  if (paused) R.view.releaseAll();
+  R.view.setPaused(paused);
+  if (R.audio) { if (paused) R.audio.suspend(); else R.audio.resume(); }
 }
 function stopRhythm(fadeSec) {
   if (!run || !run.rhythm) return;
   if (run.raf) cancelAnimationFrame(run.raf);
   run.raf = null;
+  if (run.rhythm.view) run.rhythm.view.destroy();
   if (run.rhythm.audio) run.rhythm.audio.stop(fadeSec);
-  document.removeEventListener('keydown', onRhythmKey);
-  document.removeEventListener('keyup', onRhythmKey);
 }
-/* 一輪結束：先把還沒定案的音符算完 → 記 1 組與當天最佳 → 顯示結果頁（引導不關，上面有「復原」）。
+/* 一輪結束：還沒定案的音符算完 → 記 1 組與當天最佳 → 顯示結果頁（引導不關，上面有「復原」）。
    按「完成」或離開才回 s-vitality，並跳出一般的 toast（10 秒內可復原）。toast 在浮層底下看不到，所以結果頁自己放復原鈕。 */
 async function finishRhythm() {
-  const R = run.rhythm, el = run.total, row = run.row;
-  pressUp();
-  if (R.audio) R.audio.tick(el);
-  while (R.next < R.chart.notes.length) judgeNext(el);
-  settleRests(el, true);
-  const sum = rhythmSummary(R.results, R.cfg);
+  const R = run.rhythm, row = run.row;
+  R.view.releaseAll();
+  R.game.finish();
+  const sum = R.game.summary();
   if (run.timer) clearInterval(run.timer);
   run.timer = null;
   stopRhythm(2.5);
@@ -361,16 +315,8 @@ async function finishRhythm() {
   const D = vitalityData(), title = D.tasks.pf.title, date = vitDay();
   const day = vit().days[date] || {};
   const cur = day.pf || 0, prevBest = day.pfBest || 0, next = Math.min(cur + 1, VL.pf[1]);
-  const c = sum.counts;
-  show(`<p class="step">${esc(row.label)}・節奏遊戲</p><h2>這一組做完了</h2>
-    <div class="rg-grade" id="rg-grade">${esc(sum.grade)}</div>
-    <div class="count num" id="rg-final">${sum.accuracy}%</div>
-    <p class="vg-rep" id="rg-stats">完美 ${c.perfect}・不錯 ${c.good}・漏掉 ${c.miss}・最多連續 ${sum.maxCombo} 下</p>
-    <p class="cue" id="rg-best"></p>
-    <p class="next" id="rg-saved" role="status"></p>
-    <p class="next">分數只看手指的節奏。肌肉有沒有收對，用鏡子確認。</p>
-    <div class="btn-row"><button type="button" class="btn btn-primary" id="rg-done">完成</button></div>
-    <div class="btn-row" id="rg-more"><button type="button" class="btn" id="rg-again">再玩一組</button><button type="button" class="btn" id="rg-undo" hidden>復原這一組</button></div>`);
+  show(rhythmResultHtml({ label: row.label, sum, clearAt: R.cfg.gauge.clearAt }));
+  setText('vg-bar', '');
   const isResult = () => !!run && run.mode === 'result' && run.rhythm === R;
   const paintBest = () => { const today = vit().days[date]?.pfBest || 0, ever = bestEver(); setText('rg-best', ever ? `今天最佳 ${today}%・歷來最佳 ${ever}%` : ''); };
   let saved = null; // { label }：這一組有記進去而且還沒復原
