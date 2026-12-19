@@ -16,7 +16,7 @@ import { summary, rules, vitalityData, v4, commit, now } from './model.js';
 import { parseVitality, setVitalityPf, setVitalityPfBest, setVitalityAerobic, addVitalitySs, removeVitalitySs, setVitalitySsStage, VITALITY_LIMITS as VL } from '../state/v4.js';
 import { gameDay } from '../game/core.js';
 import { vitalityWeek, hrZones, planForWeek, pfSegments, aerobicSegments, ssAdvice } from '../game/vitality.js';
-import { rhythmConfig, rhythmChart, noteDeadline, scoreNote, rhythmSummary } from '../game/rhythm.js';
+import { rhythmConfig, rhythmChart, noteDeadline, restDeadline, scoreNote, rhythmSummary } from '../game/rhythm.js';
 import { createRhythmAudio } from './rhythm-audio.js';
 import { showToast, undoMs } from './toast.js';
 
@@ -177,7 +177,8 @@ function paintPfSetup() {
       ${holdPick}${slow}${fast}</div>
     <div class="vg-card" id="rg-how"><p class="vg-k">節奏遊戲怎麼玩</p><ul class="vg-list">
       <li>長條碰到線：收緊，同時按住大按鈕。長條走完：放鬆，同時鬆手。</li>
-      <li>圓點碰到線：快收 1 下，同時點 1 下。</li>
+      <li>放鬆時手指離開按鈕。放鬆時還按著，那一下會扣分。</li>
+      <li>圓點碰到線：快收 1 下，同時點 1 下。連點不算。</li>
       <li>手指跟著肌肉走。手機量不到肌肉，分數只看節奏。</li>
       <li>音樂跟著設定頁的「提示音」。手機開靜音時沒有聲音，照樣能玩。</li></ul>${bestEver() ? `<p class="vg-v" id="rg-setup-best">歷來最佳 <span class="num">${bestEver()}%</span></p>` : ''}</div>
     <button type="button" class="btn btn-primary" id="vg-rhythm">${icon('play', { size: 20 })}開始節奏遊戲</button>
@@ -248,7 +249,7 @@ function startPfRhythm() {
   const chart = rhythmChart(pf, cfg);
   const audio = v4().settings.sound === false ? null : createRhythmAudio(chart, cfg);
   if (audio) audio.resume(); // 要在這次點擊裡啟動，iOS 才會出聲
-  startRun(cfg.leadSeconds > 0 ? [{ kind: 'lead', seconds: cfg.leadSeconds }, ...pf] : pf, { rhythm: { cfg, chart, audio, presses: [], results: [], next: 0, down: false }, raf: null });
+  startRun(cfg.leadSeconds > 0 ? [{ kind: 'lead', seconds: cfg.leadSeconds }, ...pf] : pf, { rhythm: { cfg, chart, audio, presses: [], results: [], next: 0, restNext: 0, down: false }, raf: null });
   const px = (ms) => ((ms * LANE_PPS) / SEC).toFixed(1);
   const notes = chart.notes.map((n, i) => (n.type === 'hold'
     ? `<i class="rg-note hold" data-i="${i}" style="bottom:${px(n.t0)}px;height:${px(n.t1 - n.t0)}px"></i>`
@@ -299,24 +300,41 @@ function pressUp() {
   if (last && last.up == null) last.up = Math.min(elapsedMs(), run.total);
   const pad = $('rg-pad'); if (pad) pad.classList.remove('down');
 }
+function paintHud(i, res, text) {
+  const R = run.rhythm, s = rhythmSummary(R.results, R.cfg);
+  setText('rg-acc', `${s.accuracy}%`);
+  setText('rg-combo', s.combo > 1 ? `連續 ${s.combo}` : '');
+  const j = $('rg-judge');
+  if (j) { j.textContent = text || JUDGE[res.label]; j.dataset.l = res.label; j.classList.remove('in'); void j.offsetWidth; j.classList.add('in'); }
+  const n = $('rg-track') && $('rg-track').querySelector(`[data-i="${i}"]`);
+  if (n) { n.classList.remove('perfect', 'good', 'miss'); n.classList.add(res.label); }
+}
 function judgeNext(el) {
   const R = run.rhythm, i = R.next;
   const res = scoreNote(R.chart.notes[i], R.presses, R.cfg, el);
   R.results.push(res);
   R.next = i + 1;
-  const s = rhythmSummary(R.results, R.cfg);
-  setText('rg-acc', `${s.accuracy}%`);
-  setText('rg-combo', s.combo > 1 ? `連續 ${s.combo}` : '');
-  const j = $('rg-judge');
-  if (j) { j.textContent = JUDGE[res.label]; j.dataset.l = res.label; j.classList.remove('in'); void j.offsetWidth; j.classList.add('in'); }
-  const n = $('rg-track') && $('rg-track').querySelector(`[data-i="${i}"]`);
-  if (n) n.classList.add(res.label);
+  paintHud(i, res);
+}
+/* 放鬆時段結算：已經定案的長音符，後面的放鬆時段走完時再算一次；放鬆時按著 → 那一條的分數往下改，畫面寫「放鬆時不要按」。
+   force＝整輪結束，不等時間，全部結算。 */
+function settleRests(el, force) {
+  const R = run.rhythm;
+  while (R.restNext < R.next) {
+    const i = R.restNext, note = R.chart.notes[i], d = restDeadline(note, R.cfg);
+    if (d != null && el < d && !force) break;
+    R.restNext = i + 1;
+    if (d == null) continue;
+    const res = scoreNote(note, R.presses, R.cfg, el);
+    if (res.score < R.results[i].score) { R.results[i] = res; paintHud(i, res, '放鬆時不要按'); }
+  }
 }
 function paintRhythm(el) {
   const R = run.rhythm;
   const tr = $('rg-track'); if (tr) tr.style.transform = `translateY(${((el * LANE_PPS) / SEC).toFixed(1)}px)`;
   if (R.audio && !run.paused) R.audio.tick(el);
   while (R.next < R.chart.notes.length && el >= noteDeadline(R.chart.notes[R.next], R.cfg)) judgeNext(el);
+  settleRests(el, false);
 }
 function stopRhythm(fadeSec) {
   if (!run || !run.rhythm) return;
@@ -333,6 +351,7 @@ async function finishRhythm() {
   pressUp();
   if (R.audio) R.audio.tick(el);
   while (R.next < R.chart.notes.length) judgeNext(el);
+  settleRests(el, true);
   const sum = rhythmSummary(R.results, R.cfg);
   if (run.timer) clearInterval(run.timer);
   run.timer = null;

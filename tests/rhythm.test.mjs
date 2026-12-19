@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pfSegments } from '../js/game/vitality.js';
-import { rhythmConfig, rhythmChart, phaseAt, noteDeadline, scoreNote, rhythmSummary } from '../js/game/rhythm.js';
+import { rhythmConfig, rhythmChart, phaseAt, noteDeadline, restDeadline, scoreNote, rhythmSummary } from '../js/game/rhythm.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url), 'utf8'));
 const rules = read('game'), data = read('vitality');
@@ -87,6 +87,48 @@ test('慢收：只撐一半＝撐住那一項拿一半，太早放開那一項 0
 test('慢收：手指滑掉再按回去，按著的時間合計', () => {
   const r = s(HOLD, [{ down: 10000, up: 12000 }, { down: 12500, up: 15000 }], 16000);
   near(r.parts.cover, 0.9); assert.equal(r.parts.start, 1); assert.equal(r.parts.release, 1);
+});
+test('慢收：手滑容許 slipsAllowed 次；連點不算撐住（超過的每一次都打折）', () => {
+  const taps = (k) => Array.from({ length: k }, (_, i) => ({ down: 10000 + i * (5000 / k), up: 10000 + i * (5000 / k) + (5000 / k) * 0.9 }));
+  near(s(HOLD, taps(1 + cfg.slipsAllowed), 16000).parts.cover, 0.9);
+  near(s(HOLD, taps(2 + cfg.slipsAllowed), 16000).parts.cover, 0.9 / 2);
+  const spam = s(HOLD, taps(20), 16000);
+  assert.ok(spam.parts.cover < 0.1 && spam.label === 'miss', `連點 20 下的分數 ${spam.score}`);
+});
+test('放鬆：放鬆時段按著多久就扣多少；整段按著＝這一條 0 分；還沒走到的時段不算', () => {
+  const N = { type: 'hold', t0: 10000, t1: 15000, rest: { t0: 15000, t1: 20000 } };
+  const G = cfg.slow.good, win = 5000 - 2 * G;
+  const good = [{ down: 10000, up: 15000 }];
+  near(s(N, good, 21000).score, 1);
+  near(s(N, [...good, { down: 15000 + G, up: 20000 - G }], 21000).score, 0);
+  const half = s(N, [...good, { down: 15000 + G, up: 15000 + G + win / 2 }], 21000);
+  near(half.parts.rest, 0.5); near(half.score, 0.5);
+  near(s(N, [...good, { down: 15000 + G, up: null }], noteDeadline(N, cfg)).parts.rest, 1, '剛定案時放鬆時段還沒開始');
+  near(s(N, [...good, { down: 15000 + G, up: null }], 15000 + G + win / 4).parts.rest, 0.75);
+  near(s(N, [...good, { down: 20000 - G, up: 25000 }], 26000).parts.rest, 1, '下一下的提早按不算沒放鬆');
+  assert.equal(restDeadline(N, cfg), 20000 - G);
+  assert.equal(restDeadline(HOLD, cfg), null);
+  assert.equal(restDeadline(TAP, cfg), null);
+  const chart = rhythmChart(pfSegments(1, data), cfg);
+  for (const n of chart.notes.filter((x) => x.type === 'hold')) { assert.equal(n.rest.t0, n.t1); assert.equal(n.rest.t1 - n.rest.t0, data.pf.plan[1].slow.relax * 1000); }
+  assert.ok(chart.notes.filter((x) => x.type === 'tap').every((x) => !x.rest));
+});
+test('快收：同一拍點了 n 次，分數除以 n', () => {
+  assert.equal(s(TAP, [{ down: 10000, up: 10050 }, { down: 10200, up: 10250 }]).score, 0.5);
+  assert.equal(s(TAP, [{ down: 10000, up: 10050 }, { down: 10200, up: 10250 }]).label, 'miss');
+  assert.equal(s(TAP, [{ down: 9500, up: 9550 }, { down: 10000, up: 10050 }, { down: 10499, up: 10500 }]).score, 1 / 3);
+  assert.equal(s(TAP, [{ down: 9499, up: 9550 }, { down: 10000, up: 10050 }, { down: 10500, up: 10600 }]).score, 1, '上一拍和下一拍的按壓不算這一拍');
+});
+test('整輪模擬：不看譜、每 0.25 秒亂點＝拿不到 A；收的時候照譜但放鬆時按著＝慢收全部 0 分', () => {
+  const chart = rhythmChart(pfSegments(1, data), cfg);
+  const spam = []; for (let t = 37; t < chart.total; t += 250) spam.push({ down: t, up: t + 125 });
+  const a = rhythmSummary(chart.notes.map((n) => scoreNote(n, spam, cfg, chart.total)), cfg);
+  assert.ok(!['S', 'A'].includes(a.grade), `亂點拿到 ${a.accuracy}% ${a.grade}`);
+  const G = cfg.slow.good, lazy = [];
+  for (const n of chart.notes) { lazy.push({ down: n.t0, up: n.type === 'hold' ? n.t1 : n.t0 + 100 }); if (n.rest) lazy.push({ down: n.t1 + G, up: n.rest.t1 - G }); }
+  const res = chart.notes.map((n) => scoreNote(n, lazy, cfg, chart.total));
+  assert.ok(res.filter((r) => r.type === 'hold').every((r) => r.score === 0));
+  assert.ok(res.filter((r) => r.type === 'tap').every((r) => r.score === 1));
 });
 test('慢收：從上一段一路按著沒放（沒有放鬆）＝按下那一項 0 分；放太晚＝放開 0 分', () => {
   const carried = s(HOLD, [{ down: 5000, up: 15000 }], 16000);
