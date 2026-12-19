@@ -22,7 +22,7 @@
                  safety: null | { passedAt: ISO, pelvicFlag: boolean }（pelvicFlag＝只鎖骨盆底肌與停－動）,
                  baseline: null | { age: 整數 18–99, startDate: 'YYYY-MM-DD' },
                  measures: [ { date, ehs: 整數 1–4|null, ejSec: 整數 1–7200|null, waistCm: 40–200|null, weightKg: 20–400|null, at: ISO } ]（一天一筆，重記覆蓋，依日期排序）,
-                 days: { 'YYYY-MM-DD'（遊戲日）: { pf: 整數 0–10, aerobicMin: 整數 0–300, aerobicKind: 'steady'|'interval'|null } },
+                 days: { 'YYYY-MM-DD'（遊戲日）: { pf: 整數 0–10, aerobicMin: 整數 0–300, aerobicKind: 'steady'|'interval'|null, pfBest?: 整數 1–100（選填，D35：當天節奏遊戲最佳準確度） } },
                  ss: { stage: 1–5, sessions: [ { id, date, stage: 1–5, stops: 整數 0–50, seconds: 整數 0–7200, at: ISO } ] }（讀取時最多帶出最後 2000 筆）,
                  quiz: { 章 id: { correct: 整數, total: 整數, at: ISO } } }
                （舊資料沒有 vitality → fillMissing 補預設值，只改記憶體；容器版本不升）,
@@ -238,10 +238,11 @@ export function parseNutrition(raw) {
    baseline：age 或 startDate 任一不合格 → 整個 null。
    measures：日期不是真實的 YYYY-MM-DD → 丟掉；各欄不合格 → null（不猜、不四捨五入）；四欄都是 null → 丟掉；同一天取最後一筆；依日期排序。
    days：日期不對 → 丟掉；pf／aerobicMin 不合格 → 0；aerobicMin 是 0 → aerobicKind null；三欄都是 0／null → 不帶出。
+         pfBest（選填，D35）：當天節奏遊戲的最佳準確度，1–100 的整數；pf 是 0 或值不合格 → 不帶這個鍵。
    ss：stage 不合格 → 1；sessions 任一欄不合格 → 整筆丟掉（at 例外：不合格 → null）；id 重複只留第一筆；最多帶出最後 2000 筆。
    quiz：章 id 要是 1–40 字的字串；correct／total 要是整數且 0 ≤ correct ≤ total、1 ≤ total ≤ 100，否則丟掉。
    不認得的欄位一律不帶出。 */
-export const VITALITY_LIMITS = Object.freeze({ age: [18, 99], ehs: [1, 4], ejSec: [1, 7200], waistCm: [40, 200], weightKg: [20, 400], pf: [0, 10], aerobicMin: [0, 300], stage: [1, 5], stops: [0, 50], seconds: [0, 7200], maxSessions: 2000, maxMeasures: 5000, quizTotal: [1, 100], idMax: 80, chapterIdMax: 40 });
+export const VITALITY_LIMITS = Object.freeze({ age: [18, 99], ehs: [1, 4], ejSec: [1, 7200], waistCm: [40, 200], weightKg: [20, 400], pf: [0, 10], pfBest: [1, 100], aerobicMin: [0, 300], stage: [1, 5], stops: [0, 50], seconds: [0, 7200], maxSessions: 2000, maxMeasures: 5000, quizTotal: [1, 100], idMax: 80, chapterIdMax: 40 });
 const VL = VITALITY_LIMITS;
 const intIn = (v, [min, max]) => Number.isInteger(v) && v >= min && v <= max;
 const numIn = (v, [min, max]) => fin(v) && v >= min && v <= max;
@@ -254,7 +255,9 @@ function cleanMeasure(m) {
 }
 function cleanVitalityDay(d) {
   const aerobicMin = isObj(d) && intIn(d.aerobicMin, VL.aerobicMin) ? d.aerobicMin : 0;
-  return { pf: isObj(d) && intIn(d.pf, VL.pf) ? d.pf : 0, aerobicMin, aerobicKind: aerobicMin > 0 ? aerobicKind(d.aerobicKind) : null };
+  const out = { pf: isObj(d) && intIn(d.pf, VL.pf) ? d.pf : 0, aerobicMin, aerobicKind: aerobicMin > 0 ? aerobicKind(d.aerobicKind) : null };
+  if (out.pf > 0 && intIn(d.pfBest, VL.pfBest)) out.pfBest = d.pfBest; // 選填（D35 節奏遊戲）：有做組數才帶；沒有或壞值就不帶這個鍵
+  return out;
 }
 function cleanSs(s) {
   if (!isObj(s) || typeof s.id !== 'string' || !s.id || s.id.length > VL.idMax || !isValidDateStr(s.date)) return null;
@@ -356,6 +359,7 @@ export function removeVitalityMeasure(v4, date) {
 function writeVitalityDay(v4, date, patch) {
   fillVitality(v4);
   const next = { ...cleanVitalityDay(v4.vitality.days[date]), ...patch };
+  if (!(next.pf > 0)) delete next.pfBest;
   if (next.pf > 0 || next.aerobicMin > 0) v4.vitality.days[date] = next; else delete v4.vitality.days[date];
   return true;
 }
@@ -363,6 +367,16 @@ function writeVitalityDay(v4, date, patch) {
 export function setVitalityPf(v4, date, n) {
   if (!isObj(v4) || !isValidDateStr(date) || !intIn(n, VL.pf)) return false;
   return writeVitalityDay(v4, date, { pf: n });
+}
+/* 骨盆底肌節奏遊戲：設定當天的最佳準確度（1–100 的整數；0＝清掉）。當天還沒有組數 → 不寫、回 false */
+export function setVitalityPfBest(v4, date, pct) {
+  if (!isObj(v4) || !isValidDateStr(date) || !(pct === 0 || intIn(pct, VL.pfBest))) return false;
+  fillVitality(v4);
+  const day = cleanVitalityDay(v4.vitality.days[date]);
+  if (!(day.pf > 0)) return false;
+  if (pct === 0) delete day.pfBest; else day.pfBest = pct;
+  v4.vitality.days[date] = day;
+  return true;
 }
 /* 有氧：設定當天的分鐘數（0–300 的整數）與種類。minutes=0 → 清掉（kind 不看）；minutes>0 時 kind 要是 'steady'｜'interval'｜null（沒給＝null） */
 export function setVitalityAerobic(v4, date, opts) {

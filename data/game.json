@@ -58,6 +58,18 @@
         "ss": 20,
         "measure": 10,
         "quiz": 10
+      },
+      "rhythm": {
+        "_notes": "骨盆底肌節奏遊戲（D35）。這裡只有遊戲與音樂的參數，不是健康數字；收放秒數與次數仍來自 data/vitality.json。beatsPerSecond＝每秒幾拍（2＝120 BPM）；leadSeconds＝開始前的預備拍；windowMs＝按下與放開的判定範圍（毫秒；slow 慢收、fast 快收）；weights＝慢收三項的比重（按下、撐住、放開）；goodScore＝「不錯」那一級的得分；perfectAt／goodAt＝單一音符判成完美／不錯的分數門檻；slipsAllowed＝慢收中途放開再按回去，容許幾次不扣分（手滑）；超過就當成連點，撐住那一項打折；放鬆時段按著、快收一拍點好幾次，都會扣分（規則在 js/game/rhythm.js）；grades＝準確度（百分比）對應的等級。分數不影響 XP。",
+        "beatsPerSecond": 2,
+        "leadSeconds": 4,
+        "windowMs": { "slow": { "perfect": 350, "good": 800 }, "fast": { "perfect": 160, "good": 380 } },
+        "weights": { "start": 0.3, "cover": 0.5, "release": 0.2 },
+        "goodScore": 0.6,
+        "perfectAt": 0.9,
+        "goodAt": 0.55,
+        "slipsAllowed": 1,
+        "grades": [ { "min": 90, "label": "S" }, { "min": 75, "label": "A" }, { "min": 55, "label": "B" }, { "min": 0, "label": "C" } ]
       }
     }
   },

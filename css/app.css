@@ -558,3 +558,29 @@ a{color:inherit}
   .vg .vg-circle.hold{opacity:.55}
   .vg .vg-center #vg-phase.in{animation:vg-fade var(--fade-ms) ease-out!important}
 }
+
+/* 骨盆底肌節奏遊戲（D35）：音符軌整條只動 transform；判定字只動 opacity。大按鈕按下時變色＋微縮。
+   減少動態時：音符軌照走（它是計時指示，不是裝飾），其他過場由全域規則關掉。 */
+.vg .rg-hud{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);margin:0 0 var(--sp-2);font-weight:800;min-height:1.7em}
+.vg .rg-hud .rg-acc{min-width:6.2em;text-align:left;font-size:var(--fs-sm);color:var(--ink-2)}
+.vg .rg-hud #rg-acc{font-size:var(--fs-lg);color:var(--vit-ink)}
+.vg .rg-hud #rg-judge{flex:1;text-align:center;font-size:var(--fs-lg);color:var(--ink)}
+.vg .rg-hud #rg-judge[data-l=perfect]{color:var(--vit-ink)}
+.vg .rg-hud #rg-judge[data-l=miss]{color:var(--ink-2)}
+.vg .rg-hud #rg-judge.in{animation:vg-fade var(--fade-ms) ease-out}
+.vg .rg-hud #rg-combo{min-width:6.2em;text-align:right;font-size:var(--fs-sm);color:var(--ink-2)}
+.vg .rg-lane{position:relative;height:170px;overflow:hidden;border-radius:var(--r-lg) var(--r-lg) 0 0;background:var(--vit-soft)}
+.vg .rg-track{position:absolute;left:0;right:0;bottom:30px;height:0;will-change:transform}
+.vg .rg-note{position:absolute;left:50%;width:76px;margin-left:-38px;border-radius:var(--r-md);background:var(--vit)}
+.vg .rg-note.tap{width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--ink)}
+.vg .rg-note.perfect,.vg .rg-note.good{opacity:.4}
+.vg .rg-note.miss{opacity:.15}
+.vg .rg-line{position:absolute;left:var(--sp-3);right:var(--sp-3);bottom:28px;height:4px;border-radius:2px;background:var(--ink)}
+.vg .rg-pad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:132px;margin:0 0 var(--sp-3);padding:var(--sp-3);border:0;border-radius:0 0 var(--r-lg) var(--r-lg);background:var(--ink);color:var(--on-ink);font:inherit;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:transform .08s ease-out}
+.vg .rg-pad.down{background:var(--vit-ink);transform:scale(.98)}
+.vg .rg-pad #vg-phase{color:inherit}
+.vg .rg-pad #vg-count{font-size:var(--fs-lg);font-weight:900;min-height:1.3em}
+.vg .rg-pad #rg-hint{font-size:var(--fs-sm);font-weight:700;min-height:1.4em}
+.vg .rg-grade{font-size:var(--fs-3xl);font-weight:900;line-height:1;color:var(--vit-ink)}
+.vg #vg-rhythm + #vg-start{margin-top:var(--sp-2)}
+.vg #rg-more{margin-top:var(--sp-2)}
