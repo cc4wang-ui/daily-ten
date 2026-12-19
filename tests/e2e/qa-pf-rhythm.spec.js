@@ -343,3 +343,95 @@ test('QA-RG-RELAX 收的時候照譜，放鬆時段也一直按著：分數不�
   test.info().annotations.push({ type: 'relax', description: `${acc} ${await page.locator('#rg-grade').textContent()}` });
   expect(acc, '放鬆時段按著也拿滿分').not.toBe('100%');
 });
+
+/* ====================== 第 2 輪：STOP 3b 與新計分的邊界 ====================== */
+const accOf = async (page) => Number((await page.locator('#rg-final').textContent()).replace('%', ''));
+test('QA2-SLIP 每條長音符中途手滑一次（放開 300ms 再按回）：不重罰，仍是 S', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000;
+  await ff(page, LEAD);
+  for (let i = 0; i < r.slow.reps.min; i++) {
+    await down(page); await ff(page, h / 2); await up(page); await ff(page, 300); await down(page); await ff(page, h / 2 - 300); await up(page);
+    await ff(page, r.slow.relax * 1000);
+  }
+  for (let i = 0; i < r.fast.reps.min; i++) { await down(page); await ff(page, 120); await up(page); await ff(page, 880); }
+  await page.clock.runFor(500);
+  expect(await accOf(page)).toBeGreaterThanOrEqual(95);
+  await expect(page.locator('#rg-grade')).toHaveText('S');
+});
+test('QA2-EARLY 每條長音符提早 500ms 按（下一下的準備）：不算沒放鬆，分數 ≥90', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000;
+  await ff(page, LEAD - 500);
+  for (let i = 0; i < r.slow.reps.min; i++) { await down(page); await ff(page, h + 500); await up(page); await ff(page, r.slow.relax * 1000 - 500); }
+  await ff(page, 500);
+  for (let i = 0; i < r.fast.reps.min; i++) { await down(page); await ff(page, 120); await up(page); await ff(page, 880); }
+  await page.clock.runFor(500);
+  /* 自己算：長音符 0.3×0.6＋0.5×1＋0.2×1＝0.88；(6×0.88＋10)/16＝95.5 → 96（四捨五入） */
+  expect(await accOf(page)).toBe(96);
+});
+test('QA2-MSG 放鬆時段按著：放鬆走完後判定寫「放鬆時不要按」，準確度往下改', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000, rx = r.slow.relax * 1000;
+  await ff(page, LEAD);
+  await down(page); await ff(page, h); await up(page);
+  await ff(page, 1000); await page.clock.runFor(100);
+  await expect(page.locator('#rg-acc')).toHaveText('100%');
+  await down(page); await ff(page, 2000); await up(page);
+  await ff(page, rx - 3100 - RG.windowMs.slow.good + 50); await page.clock.runFor(100);
+  await expect(page.locator('#rg-judge')).toHaveText('放鬆時不要按');
+  const a = Number((await page.locator('#rg-acc').textContent()).replace('%', ''));
+  /* 放鬆檢查範圍＝放鬆秒數 − 2×800ms＝3400ms；按了 2000ms → 剩 1−2000/3400≈0.41 */
+  expect(a).toBe(Math.round((1 - 2000 / (rx - 2 * RG.windowMs.slow.good)) * 100));
+});
+test('QA2-PAUSE 長音符按著時暫停 30 秒、繼續後再按回去：只算手滑一次，那條不重罰', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000;
+  await ff(page, LEAD);
+  await down(page); await ff(page, 2000);
+  await page.click('#vg-pause');
+  await ff(page, 30000);
+  await page.click('#vg-pause');
+  await down(page); await ff(page, h - 2000); await up(page);
+  await ff(page, r.slow.relax * 1000);
+  await page.clock.runFor(100);
+  const a = Number((await page.locator('#rg-acc').textContent()).replace('%', ''));
+  expect(a).toBeGreaterThanOrEqual(95);
+  await expect(page.locator('#rg-judge')).not.toHaveText('放鬆時不要按');
+});
+test('QA2-END 最後一條長音符的放鬆時段按著、然後一次跳過整輪結束：結束時有結算放鬆', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000, rx = r.slow.relax * 1000, G = RG.windowMs.slow.good;
+  await ff(page, LEAD);
+  for (let i = 0; i < r.slow.reps.min; i++) {
+    await down(page); await ff(page, h); await up(page);
+    if (i < r.slow.reps.min - 1) await ff(page, rx);
+  }
+  await ff(page, 900); await down(page); // 最後一條的放鬆時段：+900ms 起按著不放
+  await page.clock.fastForward(totalSec(1) * 1000); // 一次跳過結束（中間沒有畫面更新）
+  await page.clock.runFor(500);
+  await expect(page.locator('#rg-final')).toBeVisible();
+  /* 自己算：前 5 條＝1；最後一條 rest＝1−(rx−G−900)/(rx−2G)；快收 10 下都沒點＝0 */
+  const last = 1 - (rx - G - 900) / (rx - 2 * G);
+  expect(await accOf(page)).toBe(Math.round(((r.slow.reps.min - 1 + last) / (r.slow.reps.min + r.fast.reps.min)) * 100));
+  expect((await dayOf(page)).pf).toBe(1);
+});
+test('QA2-TAPTAP 長音符用連點代替按住（每 0.25 秒點一下）、快收照拍：長音符全部判漏掉', async ({ page }) => {
+  await openPf(page, vitState(1));
+  await page.click('#vg-rhythm');
+  const r = rowOf(1), h = r.slow.hold * 1000;
+  await ff(page, LEAD);
+  for (let i = 0; i < r.slow.reps.min; i++) {
+    for (let t = 0; t < h; t += 250) { await down(page); await ff(page, 200); await up(page); await ff(page, 50); }
+    await ff(page, r.slow.relax * 1000);
+  }
+  for (let i = 0; i < r.fast.reps.min; i++) { await down(page); await ff(page, 120); await up(page); await ff(page, 880); }
+  await page.clock.runFor(500);
+  await expect(page.locator('#rg-stats')).toContainText(`漏掉 ${r.slow.reps.min}`);
+  test.info().annotations.push({ type: 'taptap', description: `${await accOf(page)}% ${await page.locator('#rg-grade').textContent()}` });
+});
