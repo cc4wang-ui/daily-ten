@@ -28,12 +28,13 @@ test('離線：SW 安裝後斷網重新整理，今日頁照常、紀錄還在',
   await page.goto(`${baseURL}/index.html`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
   const cacheName = swCacheOf(readRepo('sw.js'));
-  await page.waitForFunction(async (name) => {
+  /* 等 SW 裝好並接管。不能用 page.waitForFunction(async …)：Playwright 不會等 async 的回傳值（Promise 一律當成 true），等於沒等。 */
+  await expect.poll(() => page.evaluate(async (name) => {
     const keys = await caches.keys();
     if (!keys.includes(name)) return false;
     const c = await caches.open(name);
     return (await c.keys()).length > 30 && !!navigator.serviceWorker.controller;
-  }, cacheName, { timeout: 20_000 });
+  }, cacheName), { timeout: 20_000 }).toBe(true);
   await page.click('#tabs button[data-s="s-stretch"]');
   await page.click('#st-mark-full');
   await hideToast(page);

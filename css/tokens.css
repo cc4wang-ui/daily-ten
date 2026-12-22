@@ -3,6 +3,8 @@
    對比（白底）：主文字 #0F172A 17.9:1；次要 #475569 7.5:1；提示 #64748B 5.4:1；
    習慣加深色用在文字：健身房 #C2410C 5.1:1、伸展 #0F766E 5.6:1、探索 #6D28D9 6.9:1；營養 #3F6212 7.1:1（淺綠底 6.4:1）。
    活力訓練（選用模組）主色 --vit，文字用 --vit-ink #0369A1 5.9:1（淺藍底 5.2:1）。
+   節奏遊戲（D36）：紅＝收 --don、藍＝放 --ka（白字在上面 4.7:1／4.9:1）；文字用 --don-ink 5.9:1、--ka-ink 6.1:1（淺灰底）；
+   音符軌是深色 --rg-lane（白字 16.9:1、金色 --rg-gold 10.5:1）；「良」的文字 --rg-good-ink 5.4:1。
    營養（工具卡，不是習慣）主色 --nutri；三大營養素比例條用 --protein／--fat／--carb（只當色塊，旁邊一定有文字標籤）。 */
 :root{
   color-scheme:light;
@@ -13,6 +15,10 @@
   --explore:#8B5CF6; --explore-ink:#6D28D9; --explore-soft:#F1ECFF; --explore-track:rgba(139,92,246,.18);
   --nutri:#65A30D; --nutri-ink:#3F6212; --nutri-soft:#F0F7E1; --nutri-track:rgba(101,163,13,.18);
   --vit:#0284C7; --vit-ink:#0369A1; --vit-soft:#E0F2FE; --vit-track:rgba(2,132,199,.18);
+  --don:#D23B40; --don-ink:#B4232A; --don-soft:#FDECEC; --don-tint:rgba(210,59,64,.42);
+  --ka:#1F6FD6; --ka-ink:#1559B7; --ka-soft:#E3F0FF; --ka-tint:rgba(31,111,214,.42);
+  --rg-lane:#161C2E; --rg-lane-line:rgba(255,255,255,.14); --rg-on:#FFFFFF; --rg-on-dim:rgba(255,255,255,.7); --rg-gold:#FFC233; --rg-gold-glow:rgba(255,194,51,.8); --rg-good-ink:#A14B06; --rg-shade:rgba(15,23,42,.22);
+  --rg-buddy-1:#FFC233; --rg-buddy-2:#FF7A80; --rg-buddy-3:#7CC4FF;
   --protein:#E11D48; --fat:#F59E0B; --carb:#0EA5E9;
   --flame:#F59E0B; --flame-soft:#FEF3C7; --flame-ink:#92400E;
   --ok:#16A34A; --ok-soft:#DCFCE7; --ok-ink:#166534;
@@ -30,3 +36,13 @@
   --touch:44px; --tabs-h:64px;
   --ring-ms:600ms; --fade-ms:220ms; --undo-ms:10s; --undone-ms:2.5s; --confetti-ms:1400ms;
 }
+
+/* 節奏遊戲進行中與結果頁的深色舞台（D36）：只在 #guide.rg-live 裡改寫 token，其他畫面不受影響。
+   對比（最亮的底 #2B1B4D 上）：白字 15.4:1、--ink-3 8:1 以上、--don-ink／--ka-ink／金色都 ≥ 6:1。 */
+.rg-live{
+  --ink:#FFFFFF; --ink-2:rgba(255,255,255,.88); --ink-3:rgba(255,255,255,.76); --on-ink:#161C2E;
+  --card:#2C3458; --fill:#2C3458; --track:rgba(255,255,255,.2); --line:rgba(255,255,255,.22);
+  --don-ink:#FF9A9E; --don-soft:#4B2036; --ka-ink:#9CCBFF; --rg-good-ink:#FFC233; --rg-lane:#0C1020;
+  --rg-sky-1:#2B1B4D; --rg-sky-2:#141A33; --rg-lamp:#FF6B4A; --rg-ray:rgba(255,194,51,.3); --rg-eq:rgba(255,122,128,.34);
+}
+.rg-live[data-song=denon]{--rg-sky-1:#0E2A52; --rg-sky-2:#1A1036; --rg-lamp:#4DE1FF; --rg-ray:rgba(214,92,255,.34); --rg-eq:rgba(77,225,255,.32)}
