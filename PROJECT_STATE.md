@@ -24,6 +24,8 @@
 
 **舞台演出（2026-12-22 補）**：第一版畫面還是 App 的白底，不夠「動感」。遊戲進行中與結果頁換成深色舞台（`#guide.rg-live`，配色跟著曲子，token 改寫在 `css/tokens.css` 最下面）：燈籠、光束、等化器、三個跳舞的壺鈴（原創）都跟著拍子動；打中的音符飛進量表；每 10 連擊、過線、過關放煙火。全部由 `rhythm-view.js` 的 `dance()` 依時間戳算，暫停就停；減少動態時靜止。原則 9「訓練中暫停裝飾動畫」在這個遊戲放寬，依 Cross 原話「更動感」；仍然只動 transform／opacity。螢幕高度 715px 以下不顯示壺鈴（空間讓給音符軌）。
 
+**把關（2026-12-22）**：第 1 輪 FAIL 一項：收 3 秒時長條全用連點也能過關（`reports/qa-pf-taiko-1.md`）。修正：過關多一個條件，長條的拍要按住一半以上（`gauge.holdClearAt`），沒達到時結果頁寫明。順便修：暫停時停掉靜音 `<audio>`，不佔 iPhone 的媒體通道。離線測試偶發紅的原因是 `page.waitForFunction(async …)` 不等回傳值，改用 `expect.poll`。
+
 踩坑：① Web Audio 的 `DynamicsCompressorNode` 自己會補增益（threshold −16、ratio 4 時約 +7dB），再乘自己的 makeup 就整首貼著削波、收放一樣大聲 → 壓縮放輕（−12／3:1）、放鬆段的樂器音量另外調低。② 假時鐘下整輪播放用 `clock.fastForward`；按壓用 `page.evaluate` 直接送 `PointerEvent`（一次送 down＋up），68 顆音符 3 秒跑完。③ 播 `<audio>` 時 Chromium 會去抓 `icon-192.png`（系統的「正在播放」要用），測「不抓聲音檔」時要排除圖片。④ 長條的拍分只認前 2 次按壓：測試裡在長條進行中連按好幾個鍵，之後按住也拿不到拍分（規則正確，測試要改在預備拍試鍵）。⑤ `page.waitForFunction(async () => …)` 不會等 Promise（Promise 是 truthy，立刻通過）；要等非同步條件用 `expect.poll(() => page.evaluate(async …)).toBe(true)`。⑥ `.overlay` 的捲動容器底部有 32px padding，`position:sticky;bottom:0` 會浮在 padding 上面，要用負的 bottom 貼齊。
 
 （以下 D35 的玩法、計分與音樂已被上面這一段取代；資料欄位與記錄流程照舊。）

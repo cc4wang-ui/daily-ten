@@ -394,7 +394,7 @@ export function rhythmResultHtml({ label, sum, clearAt }) {
       </dl>
     </div>
     <p class="vg-rep rg-stats" id="rg-stats"><span data-l="good">良 ${c.good}</span><span data-l="ok">可 ${c.ok}</span><span data-l="miss">不可 ${c.miss}</span></p>
-    <p class="next" id="rg-stats2">按住的拍 ${sum.ticks.hit} / ${sum.ticks.total}${sum.wrong ? `・沒放鬆 ${sum.wrong} 次` : ''}・量表 ${Math.round(sum.gauge * 100)}%（過關線 ${Math.round(clearAt * 100)}%）</p>
+    <p class="next" id="rg-stats2">按住的拍 ${sum.ticks.hit} / ${sum.ticks.total}${sum.wrong ? `・沒放鬆 ${sum.wrong} 次` : ''}・量表 ${Math.round(sum.gauge * 100)}%（過關線 ${Math.round(clearAt * 100)}%）${sum.heldEnough ? '' : '<br><b id="rg-hold-tip">長條要按住不放，按滿一半才能過關。</b>'}</p>
     <p class="cue" id="rg-best"></p>
     <p class="next" id="rg-saved" role="status"></p>
     <p class="next">分數只看手指的節奏。肌肉有沒有收對，用鏡子確認。</p>

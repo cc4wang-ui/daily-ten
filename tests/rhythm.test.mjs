@@ -369,3 +369,19 @@ test('時間不會往回走；不認得的輸入不出錯；結束後還沒定�
   assert.deepEqual([empty.total, empty.notes.length, empty.possible], [0, 0, 0]);
   assert.equal(playRhythm(empty, cfg, []).accuracy, 0);
 });
+
+test('過關：長條沒按住（改用連點）就算量表過線也不算過關；收 3 秒也一樣', () => {
+  const chart = rhythmChart(pfSegments(1, data, { hold: Math.min(...data.pf.plan.find((r) => r.from === 1).slow.altHold) }), cfg);
+  const make = (mash) => {
+    const ev = [];
+    for (const n of chart.notes) {
+      if (n.type === 'head') {
+        if (!mash) ev.push({ t: n.t, kind: 'don', type: 'down' }, { t: n.t1 - 1, kind: 'don', type: 'up' });
+        else for (let t = n.t; t < n.t1 - 100; t += mash) ev.push({ t, kind: 'don', type: 'down' }, { t: t + mash / 2, kind: 'don', type: 'up' });
+      } else ev.push({ t: n.t, kind: n.color, type: 'down' }, { t: n.t + 60, kind: n.color, type: 'up' });
+    }
+    return playRhythm(chart, cfg, ev);
+  };
+  assert.equal(make(0).clear, true);
+  for (const m of [120, 250, 400, 500]) { const r = make(m); assert.equal(r.clear, false, `每 ${m} 毫秒連點：按住 ${r.ticks.hit}/${r.ticks.total}`); assert.equal(r.heldEnough, false); }
+});

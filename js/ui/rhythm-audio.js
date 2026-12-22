@@ -411,7 +411,7 @@ export function createRhythmAudio(chart, cfg, opts = {}) {
       try { if (media && media.paused) { const p = media.play(); if (p && p.catch) p.catch(() => {}); } } catch { /* 同上 */ }
     },
     /* 暫停：立刻安靜（已經排進去的也停住） */
-    suspend() { if (closed || offline) return; anchor = null; try { const p = ac.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* 沒關係 */ } },
+    suspend() { if (closed || offline) return; anchor = null; try { if (media) media.pause(); } catch { /* 沒關係 */ } try { const p = ac.suspend(); if (p && p.catch) p.catch(() => {}); } catch { /* 沒關係 */ } },
     tick(elMs) {
       if (closed) return;
       const elS = elMs / 1000;

@@ -1102,12 +1102,13 @@ test('離線（SW 安裝後斷網重開）：打勾、手動記實際吃的、�
   await page.goto(`${baseURL}/index.html`);
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1');
   const cacheName = swCacheOf(readRepo('sw.js'));
-  await page.waitForFunction(async (name) => {
+  /* 等 SW 裝好並接管。waitForFunction 不等 async 函式的回傳值（Promise 一律當成 true），所以用 expect.poll。 */
+  await expect.poll(() => page.evaluate(async (name) => {
     const keys = await caches.keys();
     if (!keys.includes(name)) return false;
     const c = await caches.open(name);
     return (await c.keys()).length > 30 && !!navigator.serviceWorker.controller;
-  }, cacheName, { timeout: 20_000 });
+  }, cacheName), { timeout: 20_000 }).toBe(true);
   const jpeg = await makeJpeg(page, 1200, 900);
   /* 連線、SW 控制中：拍照估算一次並儲存 → Cache Storage 沒有 /api/meal、沒有照片 */
   await page.click('#nut-open');

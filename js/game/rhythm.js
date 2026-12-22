@@ -28,7 +28,7 @@ const DEF = {
   points: { good: 100, ok: 50, tick: 50, wrongDon: 100 },
   weights: { don: 1, ka: 1, breath: 0.5, head: 1, release: 2 },
   combo: { every: 10, step: 0.1, maxBonus: 1, cheerEvery: 10 },
-  gauge: { fill: 1.3, ok: 0.5, miss: -0.3, tickMiss: -1, wrongDon: -2, clearAt: 0.7 },
+  gauge: { fill: 1.3, ok: 0.5, miss: -0.3, tickMiss: -1, wrongDon: -2, clearAt: 0.7, holdClearAt: 0.5 },
   breath: { firstBeat: 2, stepBeats: 2, endGapBeats: 2, pickupEvery: 2, pickupBeats: 0.5 },
   fastKaAt: 0.5, relaxGraceBeats: 2, slipsAllowed: 1,
   songs: [{ id: 'matsuri', label: '祭典' }, { id: 'denon', label: '電音' }]
@@ -62,7 +62,7 @@ export function rhythmConfig(rules) {
     points: { good, ok: clamp(num(P.ok, DEF.points.ok), 0, good), tick: nonNeg(P.tick, DEF.points.tick), wrongDon: nonNeg(P.wrongDon, DEF.points.wrongDon) },
     weights: Object.fromEntries(Object.keys(DEF.weights).map((k) => [k, pos(W[k], DEF.weights[k])])),
     combo: { every: Math.max(1, Math.round(num(C.every, DEF.combo.every))), step: nonNeg(C.step, DEF.combo.step), maxBonus: nonNeg(C.maxBonus, DEF.combo.maxBonus), cheerEvery: Math.max(1, Math.round(num(C.cheerEvery, DEF.combo.cheerEvery))) },
-    gauge: { fill: pos(G.fill, DEF.gauge.fill), ok: clamp01(num(G.ok, DEF.gauge.ok)), miss: Math.min(0, num(G.miss, DEF.gauge.miss)), tickMiss: Math.min(0, num(G.tickMiss, DEF.gauge.tickMiss)), wrongDon: Math.min(0, num(G.wrongDon, DEF.gauge.wrongDon)), clearAt: clamp(num(G.clearAt, DEF.gauge.clearAt), 0.05, 1) },
+    gauge: { fill: pos(G.fill, DEF.gauge.fill), ok: clamp01(num(G.ok, DEF.gauge.ok)), miss: Math.min(0, num(G.miss, DEF.gauge.miss)), tickMiss: Math.min(0, num(G.tickMiss, DEF.gauge.tickMiss)), wrongDon: Math.min(0, num(G.wrongDon, DEF.gauge.wrongDon)), clearAt: clamp(num(G.clearAt, DEF.gauge.clearAt), 0.05, 1), holdClearAt: clamp01(num(G.holdClearAt, DEF.gauge.holdClearAt)) },
     breath: { firstBeat: pos(B.firstBeat, DEF.breath.firstBeat), stepBeats, endGapBeats: nonNeg(B.endGapBeats, DEF.breath.endGapBeats), pickupEvery: Math.max(0, Math.round(num(B.pickupEvery, DEF.breath.pickupEvery))), pickupBeats: clamp(num(B.pickupBeats, DEF.breath.pickupBeats), 0, stepBeats) },
     fast: { kaAt: kaAt > 0 && kaAt < 1 ? kaAt : DEF.fastKaAt },
     relaxGraceBeats: Math.max(1, Math.round(num(r.relaxGraceBeats, DEF.relaxGraceBeats))),
@@ -249,7 +249,9 @@ export function createRhythmGame(chart, cfg) {
     summary() {
       const accuracy = chart.possible > 0 ? Math.round(clamp01((earned - penalty) / chart.possible) * 100) : 0;
       const grade = (cfg.grades.find((g) => accuracy >= g.min) || cfg.grades[cfg.grades.length - 1]).label;
-      return { score, accuracy, grade, counts: { ...counts }, notes: notes.length, combo, maxCombo, gauge, clear: gauge >= G.clearAt - EPS, wrong, ticks: { hit: ticksHit, total: tickTotal }, multiplier: mult() };
+      /* 過關要兩個條件：量表過線，而且長條的拍按住了 holdClearAt 以上（這是收緊的練習，沒按住不算過關） */
+      const held = tickTotal > 0 ? ticksHit / tickTotal : 1, heldEnough = held >= G.holdClearAt - EPS;
+      return { score, accuracy, grade, counts: { ...counts }, notes: notes.length, combo, maxCombo, gauge, clear: gauge >= G.clearAt - EPS && heldEnough, heldEnough, wrong, ticks: { hit: ticksHit, total: tickTotal }, multiplier: mult() };
     }
   };
 }

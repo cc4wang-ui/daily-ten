@@ -425,12 +425,13 @@ base('QA-H16 離線：SW 快取後斷網重開 → 切到居家 → 開課 → �
   await page.goto(`${baseURL}/index.html`);
   await waitReady(page);
   const cacheName = swCacheOf(readRepo('sw.js'));
-  await page.waitForFunction(async (name) => {
+  /* 等 SW 裝好並接管。waitForFunction 不等 async 函式的回傳值（Promise 一律當成 true），所以用 expect.poll。 */
+  await expect.poll(() => page.evaluate(async (name) => {
     const keys = await caches.keys();
     if (!keys.includes(name)) return false;
     const c = await caches.open(name);
     return (await c.keys()).length > 30 && !!navigator.serviceWorker.controller;
-  }, cacheName, { timeout: 20_000 });
+  }, cacheName), { timeout: 20_000 }).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 20_000 });
