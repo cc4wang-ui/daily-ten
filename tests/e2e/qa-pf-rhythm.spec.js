@@ -311,6 +311,11 @@ for (const hold of [5, 3]) {
     expect(r.ticks, '每條長條最多容許 1 次手滑').toBeLessThanOrEqual(c.holds.length * (1 + RG.slipsAllowed));
     expect(BAD_GRADES).not.toContain(r.grade);
     expect(r.clear, `整組都沒有按住，結果頁卻寫「過關！」（${r.acc}% ${r.grade}，按住的拍 ${r.ticks}/${r.tickTotal}）`).toBe(false);
+    /* 沒過關的原因要寫出來；多一行字之後（375×667）按鈕仍不用捲動就按得到 */
+    await expect(page.locator('#rg-stats2')).toContainText('按住不放');
+    await expect(page.locator('#rg-undo')).toBeVisible();
+    for (const id of ['#rg-done', '#rg-again', '#rg-undo']) await expect(page.locator(id), id).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.getElementById('guide').scrollWidth <= innerWidth)).toBe(true);
   });
 }
 
@@ -340,6 +345,40 @@ test('QA-TK-9 暫停 60 秒：剩餘時間不動、暫停中按了不算；繼�
   await expect(page.locator('#rg-final')).toBeVisible();
   await page.clock.runFor(5000);
   expect((await dayOf(page)).pf).toBe(1);
+});
+test('QA-TK-9e 暫停時音樂與靜音 <audio> 都停；繼續後都接回來、音樂繼續排；離開後釋放乾淨', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__ac = []; window.__au = []; window.__starts = 0;
+    const AC = window.AudioContext, A = window.Audio, start = OscillatorNode.prototype.start;
+    window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__ac.push(this); } };
+    window.Audio = function () { const a = new A(); window.__au.push(a); return a; };
+    OscillatorNode.prototype.start = function (...a) { window.__starts += 1; return start.apply(this, a); };
+  });
+  await openPf(page, vitState(1, { settings: { sound: true } }));
+  await page.click('#vg-rhythm');
+  const audio = () => page.evaluate(() => ({ ac: window.__ac.map((a) => a.state), paused: window.__au.map((a) => a.paused) }));
+  const on = { ac: ['running'], paused: [false] }, off = { ac: ['suspended'], paused: [true] };
+  await expect.poll(audio).toEqual(on);
+  for (let i = 0; i < 3; i++) {
+    await page.click('#vg-pause');
+    await expect.poll(audio, `第 ${i + 1} 次暫停`).toEqual(off);
+    await page.clock.runFor(5000);
+    expect(await audio()).toEqual(off);
+    await page.click('#vg-pause');
+    await expect.poll(audio, `第 ${i + 1} 次繼續`).toEqual(on);
+    const n = await page.evaluate(() => window.__starts);
+    await page.clock.runFor(1500);
+    expect(await page.evaluate(() => window.__starts), '繼續後音樂有接著排').toBeGreaterThan(n);
+    await expect(page.locator('#rg-sound')).toHaveAttribute('data-s', 'on');
+  }
+  /* 切走：同樣停住；暫停中直接離開也要釋放 */
+  await setVisible(page, 'hidden');
+  await expect.poll(audio).toEqual(off);
+  await setVisible(page, 'visible');
+  await page.click('#vg-exit');
+  await page.clock.runFor(1500);
+  await expect.poll(audio).toEqual({ ac: ['closed'], paused: [true] });
+  expect(await page.evaluate(() => window.__au.map((a) => a.hasAttribute('src')))).toEqual([false]);
 });
 test('QA-TK-9b 玩到一半離開：不記錄、深色舞台收掉、鍵盤不再有反應', async ({ page }) => {
   await openPf(page, vitState(1));
