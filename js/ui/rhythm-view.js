@@ -3,7 +3,9 @@
    下面：一面鼓。中間紅色大圓「咚」＝收；左右藍色鼓邊「咔」＝放。兩手拇指可以玩。鍵盤：F／J／空白＝咚，D／K＝咔。
    這個檔只管畫面與輸入：譜面與計分在 js/game/rhythm.js，音樂與打擊音在 rhythm-audio.js，時間、暫停、存檔在 vitality-guide.js。
    音符：只建立畫面內的元素，每一格更新各自的 transform（不做一條很寬的軌道）。動畫只動 transform／opacity。
-   減少動態（prefers-reduced-motion）：判定圈不脈動、打中不爆開；音符軌照走（它是計時指示，不是裝飾）。
+   舞台演出（Cross 2026-12-19「更動感」）：燈籠、光束、等化器、跳舞的壺鈴都跟著拍子動，由同一個 frame() 更新，暫停時一起停住；
+   打中的音符飛進量表；每 10 連擊與過關放煙火。角色與圖案都是原創。
+   減少動態（prefers-reduced-motion）：判定圈不脈動、打中不爆開、舞台不動；音符軌照走（它是計時指示，不是裝飾）。
    所有數字（捲動速度、判定圈位置）來自 data/game.json；收放秒數來自譜面。這裡沒有健康數字。 */
 import { $, esc } from './dom.js';
 import { icon } from './icons.js';
@@ -14,6 +16,13 @@ const PHASE = { lead: '預備', hold: '收', relax: '放', fast: '快收' };
 const KEYS = { KeyF: ['don', 'rg-don'], KeyJ: ['don', 'rg-don'], Space: ['don', 'rg-don'], KeyD: ['ka', 'rg-ka-l'], KeyK: ['ka', 'rg-ka-r'] };
 /* 版面與過場的數字（px、毫秒），不是健康數字 */
 const EDGE = 90, CAP = 48, CAP_PAD = 21, GRID = 6, JUDGE_MS = 560, BANNER_MS = 950, PULSE = 0.1, BURSTS = 3, SOUND_CHECK_MS = 250, SEC = 1000;
+const LAMPS = 7, RAYS = 4, BARS = 14, BUDDIES = 3, FLIES = 4, SPARKS = 12, HOP = 13, HEAT = [30, 80];
+const FW_AT = [[24, 20], [74, 16], [50, 30]]; // 煙火位置（畫面百分比）
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const FIREWORK = (i, cls = '') => `<div class="rg-fw${cls}" style="left:${FW_AT[i % FW_AT.length][0]}%;top:${FW_AT[i % FW_AT.length][1]}%">${rep(SPARKS, (k) => `<i style="--a:${(360 / SPARKS) * k}deg"></i>`)}</div>`;
+/* 跳舞的壺鈴（原創角色）：身體、把手、眼睛、嘴 */
+const BUDDY = (i) => `<svg class="rg-buddy b${i}" viewBox="0 0 48 56" aria-hidden="true"><path class="h" d="M14 24 C10 6 38 6 34 24" /><circle class="k" cx="24" cy="36" r="17"/><path class="s" d="M12 45 a17 17 0 0 0 24 0 a20 20 0 0 1 -24 0z"/><circle class="e" cx="18.5" cy="34" r="2.6"/><circle class="e" cx="29.5" cy="34" r="2.6"/><path class="m" d="M20 40 q4 4.5 8 0"/></svg>`;
+const backdrop = () => `<div class="rg-bg" id="rg-bg" aria-hidden="true"><i class="rg-glow don"></i><i class="rg-glow ka"></i>${rep(RAYS, () => '<i class="rg-ray"></i>')}<div class="rg-lamps">${rep(LAMPS, () => '<i class="rg-lamp"></i>')}</div><div class="rg-eq">${rep(BARS, () => '<i></i>')}</div>${rep(FW_AT.length, (i) => FIREWORK(i))}</div>`;
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 
@@ -42,14 +51,14 @@ export function rhythmSoundRowHtml(soundOn) {
 /* 遊戲畫面。audio＝'on'（有音樂）｜'off'（提示音關閉）｜'none'（這台裝置不能合成聲音） */
 export function rhythmStageHtml({ cfg, audio }) {
   const line = Math.round(cfg.gauge.clearAt * 100);
-  return `<div class="rg" id="rg-stage" data-phase="lead" data-audio="${audio}">
+  return `${backdrop()}<div class="rg" id="rg-stage" data-phase="lead" data-audio="${audio}">
     <div class="rg-top">
       <span class="rg-gauge-k" id="rg-gauge-k">過關</span>
       <div class="rg-gauge" id="rg-gauge" role="progressbar" aria-label="過關量表" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="rg-gauge-bar"><i id="rg-gauge-fill"></i></span><b class="rg-gauge-line" style="left:${line}%"></b></div>
       <div class="rg-score"><span>分數</span><b class="num" id="rg-score">0</b></div>
     </div>
     <div class="rg-lanewrap">
-      <div class="rg-over"><span class="rg-judge" id="rg-judge"></span><span class="rg-banner" id="rg-banner" aria-live="polite"></span></div>
+      <div class="rg-over"><div class="rg-crew" aria-hidden="true">${rep(BUDDIES, BUDDY)}</div><span class="rg-judge" id="rg-judge"></span><span class="rg-banner" id="rg-banner" aria-live="polite"></span></div>
       <div class="rg-lane" id="rg-lane" aria-hidden="true">
         <i class="rg-tint don"></i><i class="rg-tint ka"></i><i class="rg-flash" id="rg-flash"></i>
         ${'<i class="rg-grid"></i>'.repeat(GRID)}
@@ -60,6 +69,7 @@ export function rhythmStageHtml({ cfg, audio }) {
         <span class="rg-paused" id="rg-paused">暫停中</span>
       </div>
     </div>
+    ${'<i class="rg-fly" aria-hidden="true"></i>'.repeat(FLIES)}
     <div class="rg-info">
       <span class="rg-combo num" id="rg-combo"></span>
       <span class="rg-phase"><b id="vg-phase"></b><span class="num" id="vg-count"></span></span>
@@ -85,13 +95,22 @@ export function mountRhythmStage(o) {
   const pads = [...stage.querySelectorAll('.rg-pad')];
   const notes = chart.notes, els = new Array(notes.length).fill(null), gone = new Array(notes.length).fill(false);
   const pps = cfg.scrollPxPerSec / SEC, reduced = reducedMotion();
+  const bg = $('rg-bg'), lamps = [...bg.querySelectorAll('.rg-lamp')], rays = [...bg.querySelectorAll('.rg-ray')], bars = [...bg.querySelectorAll('.rg-eq i')], fws = [...bg.querySelectorAll('.rg-fw')];
+  const glows = [...bg.querySelectorAll('.rg-glow')], crew = [...stage.querySelectorAll('.rg-buddy')], flies = [...stage.querySelectorAll('.rg-fly')];
   const pointers = new Map(), keys = new Map();
+  let flyNext = 0, fwNext = 0, heat = 0;
   let laneW = 0, hitX = 0, lo = 0, spanIdx = -2, judgeUntil = 0, bannerUntil = 0, flashUntil = 0, burstNext = 0, shown = { score: -1, combo: -1, gauge: -1, count: '', left: '', sound: '' }, soundAt = -SOUND_CHECK_MS, dead = false, lastEl = 0;
 
   function measure() {
     laneW = lane.clientWidth || 0;
     hitX = Math.round((laneW * cfg.hitLinePct) / 100);
     stage.style.setProperty('--rg-hit', `${hitX}px`);
+    /* 打中的音符從判定圈飛到量表右端 */
+    const s = stage.getBoundingClientRect(), l = lane.getBoundingClientRect(), g = $('rg-gauge').getBoundingClientRect();
+    const y0 = l.top - s.top + l.height / 2;
+    stage.style.setProperty('--rg-fly-y0', `${Math.round(y0)}px`);
+    stage.style.setProperty('--rg-fly-x', `${Math.round(g.right - s.left - hitX)}px`);
+    stage.style.setProperty('--rg-fly-y', `${Math.round(g.top - s.top + g.height / 2 - y0)}px`);
   }
   const setText = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
   const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -138,6 +157,44 @@ export function mountRhythmStage(o) {
     b.dataset.l = kind;
     restart(b, 'go');
   }
+  function fly(note) {
+    if (reduced) return;
+    const f = flies[flyNext++ % flies.length];
+    f.dataset.c = note.color || 'don';
+    restart(f, 'go');
+    restart(lane, 'bump');
+  }
+  function firework(n) {
+    if (reduced) return;
+    for (let k = 0; k < n; k++) restart(fws[fwNext++ % fws.length], 'go');
+  }
+  /* 舞台：全部是拍子的函數（el 停住就停住）。收＝壺鈴縮緊往上提、等化器最滿；放＝左右搖；快收＝一秒一大跳 */
+  function dance(el) {
+    if (reduced) return;
+    const pos = el / chart.beat, beat = Math.floor(pos), p = pos - beat, kick = (1 - p) ** 2, kind = stage.dataset.phase;
+    const full = kind === 'hold' ? 1 : kind === 'fast' ? 0.85 : kind === 'relax' ? 0.5 : 0.35, amp = full + heat * 0.15;
+    for (let i = 0; i < lamps.length; i++) {
+      lamps[i].style.transform = `rotate(${(Math.sin((pos / 2 + i * 0.35) * Math.PI) * 9).toFixed(1)}deg)`;
+      lamps[i].style.opacity = ((i + beat) % 2 ? 0.55 : 0.6 + 0.4 * kick).toFixed(2);
+    }
+    for (let i = 0; i < rays.length; i++) {
+      rays[i].style.transform = `rotate(${(-42 + i * 28 + Math.sin(pos * Math.PI / 4 + i * 1.7) * 16).toFixed(1)}deg)`;
+      rays[i].style.opacity = Math.min(1, amp * (0.45 + 0.55 * kick)).toFixed(2);
+    }
+    for (let i = 0; i < bars.length; i++) {
+      const wave = 0.5 + 0.5 * Math.sin(i * 2.4 + Math.floor(pos * 2) * 1.9);
+      bars[i].style.transform = `scaleY(${Math.min(1, 0.1 + amp * (0.25 + 0.6 * wave) * (0.55 + 0.45 * (1 - (pos * 2) % 1))).toFixed(3)})`;
+    }
+    glows[0].style.opacity = kind === 'hold' || kind === 'fast' ? (0.55 + 0.45 * kick).toFixed(2) : '0';
+    glows[1].style.opacity = kind === 'relax' ? (0.5 + 0.3 * kick).toFixed(2) : '0';
+    for (let i = 0; i < crew.length; i++) {
+      const arc = 4 * p * (1 - p), odd = (beat + i) % 2 ? 1 : -1;
+      const t = kind === 'hold' ? `translateY(${(-6 - arc * 6).toFixed(1)}px) scale(${(0.9 - 0.04 * kick).toFixed(3)},${(1.1 + 0.05 * kick).toFixed(3)})`
+        : kind === 'relax' ? `translateX(${(odd * 5 * (1 - 2 * kick)).toFixed(1)}px) rotate(${(odd * 9 * (1 - 2 * kick)).toFixed(1)}deg)`
+          : `translateY(${(-arc * (HOP + heat * 4)).toFixed(1)}px) rotate(${(odd * arc * 7).toFixed(1)}deg) scale(${(1 + 0.12 * kick).toFixed(3)},${(1 - 0.14 * kick).toFixed(3)})`;
+      crew[i].style.transform = t;
+    }
+  }
   function showJudge(label, text) {
     judgeEl.textContent = text || JUDGE[label];
     judgeEl.dataset.l = label;
@@ -159,6 +216,7 @@ export function mountRhythmStage(o) {
         else {
           if (e.note.type === 'head') { if (node) node.classList.add('hit'); } else drop(e.i);
           burst(e.note.big ? `${e.label}-big` : e.label);
+          fly(e.note);
           showJudge(e.label, e.held ? '可（先放開咚）' : '');
         }
       } else if (e.type === 'tick') { if (e.hit) burst('tick'); }
@@ -166,7 +224,7 @@ export function mountRhythmStage(o) {
         showJudge('miss', '放鬆');
         showBanner(e.why === 'hold' ? '放開「咚」，放鬆' : '放鬆時不要碰「咚」', 'wrong');
         if (!reduced) { restart($('rg-flash'), 'go'); flashUntil = lastEl + JUDGE_MS; }
-      } else if (e.type === 'cheer') showBanner(`連擊 ${e.combo}！`, 'cheer');
+      } else if (e.type === 'cheer') { showBanner(`連擊 ${e.combo}！`, 'cheer'); firework(1 + heat); }
     }
     hud();
   }
@@ -175,6 +233,8 @@ export function mountRhythmStage(o) {
     if (s.score !== shown.score) { shown.score = s.score; setText($('rg-score'), String(s.score)); }
     if (s.combo !== shown.combo) {
       shown.combo = s.combo;
+      heat = s.combo >= HEAT[1] ? 2 : s.combo >= HEAT[0] ? 1 : 0;
+      stage.dataset.heat = String(heat);
       const c = $('rg-combo');
       setText(c, s.combo >= 2 ? `連擊 ${s.combo}` : '');
       if (s.combo >= 2 && !reduced) restart(c, 'pop');
@@ -184,6 +244,7 @@ export function mountRhythmStage(o) {
       shown.gauge = g;
       $('rg-gauge-fill').style.transform = `scaleX(${(g / 100).toFixed(2)})`;
       $('rg-gauge').setAttribute('aria-valuenow', String(g));
+      if (s.clear && !stage.classList.contains('clear')) firework(FW_AT.length);
       stage.classList.toggle('clear', s.clear);
     }
   }
@@ -193,7 +254,7 @@ export function mountRhythmStage(o) {
     setText($('vg-phase'), kind === 'done' ? '完成' : PHASE[kind] || '');
     setText($('vg-cue'), kind === 'done' ? '' : (o.cues && o.cues[kind]) || '');
     setText($('vg-rep'), span && span.rep ? `第 ${span.rep} / ${span.of} 下` : '');
-    if (kind === 'done') showBanner('完成！', 'cheer');
+    if (kind === 'done') { showBanner('完成！', 'cheer'); firework(FW_AT.length); }
   }
   function paintSound(el) {
     if ((el - soundAt < SOUND_CHECK_MS && shown.sound) || stage.classList.contains('paused')) return; // 暫停時音樂本來就停著，不用提醒
@@ -214,6 +275,7 @@ export function mountRhythmStage(o) {
     lastEl = el;
     apply(game.advance(el));
     layout(el);
+    dance(el);
     if (!reduced) ring.style.transform = `scale(${(1 + PULSE * (1 - (el % chart.beat) / chart.beat) ** 2).toFixed(3)})`;
     const span = phaseAt(chart, el), idx = span ? span.index : el >= chart.total ? -3 : -1;
     if (idx !== spanIdx) { spanIdx = idx; paintPhase(span, el); }
@@ -321,7 +383,7 @@ export function mountRhythmStage(o) {
 /* 結果頁的內容（按鈕與存檔由 vitality-guide.js 接上） */
 export function rhythmResultHtml({ label, sum, clearAt }) {
   const c = sum.counts;
-  return `<p class="step">${esc(label)}・節奏遊戲</p>
+  return `${sum.clear ? `<div class="rg-bg" aria-hidden="true">${rep(FW_AT.length, (i) => FIREWORK(i, ' loop'))}</div>` : ''}<p class="step">${esc(label)}・節奏遊戲</p>
     <h2 id="rg-result" data-clear="${sum.clear ? '1' : '0'}">${sum.clear ? '過關！' : '這一組做完了，再挑戰'}</h2>
     <div class="rg-res">
       <div class="rg-grade" id="rg-grade" data-g="${esc(sum.grade)}">${esc(sum.grade)}</div>

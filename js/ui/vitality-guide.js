@@ -95,7 +95,7 @@ function tickStart() { sync(); if (!run || run.mode !== 'run') return; run.timer
 
 const effNow = () => (run.paused && run.pausedAt != null ? run.pausedAt : Date.now());
 const elapsedMs = () => Math.max(0, effNow() - run.base);
-function close() { if (run && run.timer) clearInterval(run.timer); stopRhythm(0.15); run = null; wakeOff(); $('guide').hidden = true; $('guide').innerHTML = ''; }
+function close() { if (run && run.timer) clearInterval(run.timer); stopRhythm(0.15); run = null; wakeOff(); $('guide').hidden = true; $('guide').innerHTML = ''; $('guide').classList.remove('rg-live'); }
 function exit() { close(); goTo('s-vitality'); }
 function togglePause() {
   if (!run || run.mode !== 'run') return;
@@ -114,7 +114,10 @@ function togglePause() {
 }
 const frame = (body) => `<div class="inner guide vg"><div class="bar"><button type="button" class="icon-btn" id="vg-exit" aria-label="離開">${icon('close')}</button><span class="timer num" id="vg-bar"></span><span style="width:44px"></span></div>${body}</div>`;
 const pauseBtn = () => `<button type="button" class="btn" id="vg-pause" aria-pressed="false">${icon('pause', { size: 20 })}暫停</button>`;
-function show(html) {
+/* song＝節奏遊戲進行中與結果頁：整個引導換成深色舞台（配色跟著曲子）；其他頁不帶 → 回到平常的亮色 */
+function show(html, song) {
+  $('guide').classList.toggle('rg-live', !!song);
+  if (song) $('guide').dataset.song = song; else delete $('guide').dataset.song;
   $('guide').hidden = false;
   $('guide').innerHTML = frame(html);
   $('guide').scrollTop = 0;
@@ -262,9 +265,9 @@ function startPfRhythm() {
   if (audio) { audio.startMedia(); audio.resume(); }
   const game = createRhythmGame(chart, cfg);
   const C = D.pf.cues || {};
-  Object.assign(run, { mode: 'run', base: Date.now(), paused: false, pausedAt: null, total: chart.total + cfg.outroBeats * chart.beat, raf: null, rhythm: { cfg, chart, game, audio, view: null } });
+  Object.assign(run, { mode: 'run', base: Date.now(), paused: false, pausedAt: null, total: chart.total + cfg.outroBeats * chart.beat, raf: null, rhythm: { cfg, chart, game, audio, song: song.id, view: null } });
   show(`${rhythmStageHtml({ cfg, audio: audio ? 'on' : soundOn ? 'none' : 'off' })}
-    <div class="btn-row rg-foot">${pauseBtn()}<button type="button" class="btn rg-sound" id="rg-sound" disabled></button></div>${WAKE_HINT}`);
+    <div class="btn-row rg-foot">${pauseBtn()}<button type="button" class="btn rg-sound" id="rg-sound" disabled></button></div>${WAKE_HINT}`, song.id);
   run.rhythm.view = mountRhythmStage({
     chart, cfg, game, audio, songLabel: song.label,
     cues: { lead: '紅色碰到圈圈：收緊，按住「咚」。', hold: C.hold || '', relax: C.relax || '', fast: C.fast || '' },
@@ -315,7 +318,7 @@ async function finishRhythm() {
   const D = vitalityData(), title = D.tasks.pf.title, date = vitDay();
   const day = vit().days[date] || {};
   const cur = day.pf || 0, prevBest = day.pfBest || 0, next = Math.min(cur + 1, VL.pf[1]);
-  show(rhythmResultHtml({ label: row.label, sum, clearAt: R.cfg.gauge.clearAt }));
+  show(rhythmResultHtml({ label: row.label, sum, clearAt: R.cfg.gauge.clearAt }), R.song);
   setText('vg-bar', '');
   const isResult = () => !!run && run.mode === 'result' && run.rhythm === R;
   const paintBest = () => { const today = vit().days[date]?.pfBest || 0, ever = bestEver(); setText('rg-best', ever ? `今天最佳 ${today}%・歷來最佳 ${ever}%` : ''); };

@@ -22,6 +22,8 @@
 
 已知限制：① 代理聽不到聲音：只量過音量、頻段、各段強弱、有沒有破音與空檔，並看過頻譜圖（旋律線、鼓點都在）；好不好聽要 Cross 用試聽檔與 iPhone 判斷。② 靜音鍵的做法只在測試裡確認「有呼叫」，iPhone 上實際有沒有出聲要真機確認。③ 藍牙耳機的聲音會慢 0.15–0.25 秒，跟著聲音打會偏晚（多半落在「可」）；沒有做延遲校正。④ 遊戲進行中系統的「正在播放」可能出現 Daily Ten（那段靜音 `<audio>`），而且會打斷手機原本在播的音樂。⑤ 黑箱測試 `tests/e2e/qa-pf-rhythm.spec.js` 是 D35 的畫面，這一版會紅，等驗收員改寫（做事方沒有動它）。⑤b `tests/e2e/qa-vitality.spec.js` 的 QA-V14b（離線重開）在這個分支偶爾紅（本機接在其他測試後面跑約 3／14；單獨跑 34／34 過）：它等 SW 裝好的那一行是 `page.waitForFunction(async …)`，Playwright 不等 async 的回傳值，等於沒等，SW 還在安裝就斷網。App 的離線沒有壞（裝好時快取 53／53）。同樣的寫法還在 qa-gym-type、qa-shoulder-back、qa-home-workout、nutrition-entries 四個檔，要請驗收員改成 `expect.poll(() => page.evaluate(async …))`；做事方的 `offline.spec.js` 已改。⑥ 結果頁的復原鈕沒有 10 秒限制、按「再玩一組」後上一組沒有復原入口（D35 就有，沒改）。
 
+**舞台演出（2026-12-22 補）**：第一版畫面還是 App 的白底，不夠「動感」。遊戲進行中與結果頁換成深色舞台（`#guide.rg-live`，配色跟著曲子，token 改寫在 `css/tokens.css` 最下面）：燈籠、光束、等化器、三個跳舞的壺鈴（原創）都跟著拍子動；打中的音符飛進量表；每 10 連擊、過線、過關放煙火。全部由 `rhythm-view.js` 的 `dance()` 依時間戳算，暫停就停；減少動態時靜止。原則 9「訓練中暫停裝飾動畫」在這個遊戲放寬，依 Cross 原話「更動感」；仍然只動 transform／opacity。螢幕高度 715px 以下不顯示壺鈴（空間讓給音符軌）。
+
 踩坑：① Web Audio 的 `DynamicsCompressorNode` 自己會補增益（threshold −16、ratio 4 時約 +7dB），再乘自己的 makeup 就整首貼著削波、收放一樣大聲 → 壓縮放輕（−12／3:1）、放鬆段的樂器音量另外調低。② 假時鐘下整輪播放用 `clock.fastForward`；按壓用 `page.evaluate` 直接送 `PointerEvent`（一次送 down＋up），68 顆音符 3 秒跑完。③ 播 `<audio>` 時 Chromium 會去抓 `icon-192.png`（系統的「正在播放」要用），測「不抓聲音檔」時要排除圖片。④ 長條的拍分只認前 2 次按壓：測試裡在長條進行中連按好幾個鍵，之後按住也拿不到拍分（規則正確，測試要改在預備拍試鍵）。⑤ `page.waitForFunction(async () => …)` 不會等 Promise（Promise 是 truthy，立刻通過）；要等非同步條件用 `expect.poll(() => page.evaluate(async …)).toBe(true)`。⑥ `.overlay` 的捲動容器底部有 32px padding，`position:sticky;bottom:0` 會浮在 padding 上面，要用負的 bottom 貼齊。
 
 （以下 D35 的玩法、計分與音樂已被上面這一段取代；資料欄位與記錄流程照舊。）

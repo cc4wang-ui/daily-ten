@@ -575,12 +575,12 @@ a{color:inherit}
 .vg .rg-score{flex:none;min-width:5.6em;display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--ink-3)}
 .vg .rg-score b{font-size:var(--fs-lg);font-weight:900;color:var(--ink)}
 .vg .rg-lanewrap{position:relative}
-.vg .rg-over{position:relative;height:38px}
+.vg .rg-over{position:relative;height:calc(38px + clamp(0px,100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 668px,170px))}
 .vg .rg-judge{position:absolute;left:var(--rg-hit,20%);bottom:2px;width:140px;margin-left:-70px;text-align:center;font-size:var(--fs-2xl);font-weight:900;line-height:1;white-space:nowrap;opacity:0;color:var(--ink-2);transform-origin:50% 100%}
 .vg .rg-judge[data-l=good]{color:var(--rg-good-ink)}
 .vg .rg-judge[data-l=miss]{color:var(--ka-ink)}
 .vg .rg-judge.show{opacity:1;animation:rg-pop .2s ease-out}
-.vg .rg-banner{position:absolute;right:0;bottom:4px;max-width:66%;text-align:right;font-size:var(--fs-md);font-weight:900;line-height:1.1;opacity:0;color:var(--rg-good-ink);transform-origin:100% 100%}
+.vg .rg-banner{position:absolute;right:0;top:0;max-width:66%;text-align:right;font-size:var(--fs-md);font-weight:900;line-height:1.1;opacity:0;color:var(--rg-good-ink);transform-origin:100% 100%}
 .vg .rg-banner[data-l=wrong]{color:var(--ka-ink)}
 .vg .rg-banner.show{opacity:1;animation:rg-pop .22s ease-out}
 @keyframes rg-pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -689,3 +689,39 @@ a{color:inherit}
 .vg .rg-stats [data-l=good]{color:var(--rg-good-ink)}
 .vg .rg-stats [data-l=miss]{color:var(--ka-ink)}
 .vg #rg-more{margin-top:var(--sp-2)}
+/* 舞台演出（D36）：深色舞台、燈籠、光束、等化器、壺鈴、煙火。位置在 JS 的 dance() 每一格更新，只動 transform／opacity；
+   背景層在最底（z-index:-1，#guide 自己是一層），不擋手指。減少動態時全部靜止、不放煙火。 */
+.overlay.rg-live{background:linear-gradient(180deg,var(--rg-sky-1),var(--rg-sky-2));color:var(--ink)}
+.rg-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.rg-bg i{position:absolute;display:block}
+.rg-glow{inset:0;opacity:0}
+.rg-glow.don{background:radial-gradient(90% 55% at 50% 100%,var(--don-tint),transparent)}
+.rg-glow.ka{background:radial-gradient(90% 55% at 50% 100%,var(--ka-tint),transparent)}
+.rg-ray{left:50%;top:-40px;width:120px;height:80vh;margin-left:-60px;transform-origin:50% 0;opacity:.3;background:linear-gradient(180deg,var(--rg-ray),transparent);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%)}
+.rg-lamps{position:absolute;left:0;right:0;top:env(safe-area-inset-top);display:flex;justify-content:space-around;padding:0 6px;border-top:2px solid var(--line)}
+.rg-bg .rg-lamp{position:relative;width:20px;height:26px;border-radius:9px;background:var(--rg-lamp);transform-origin:50% -6px;box-shadow:0 0 16px var(--rg-lamp)}
+.rg-lamp::before{content:"";position:absolute;left:5px;right:5px;top:-4px;height:4px;background:var(--ink-3)}
+.rg-live[data-song=denon] .rg-lamp{height:20px;border-radius:50%}
+.rg-eq{position:absolute;left:0;right:0;bottom:0;height:46vh;display:flex;align-items:flex-end;gap:4px;padding:0 6px}
+.rg-bg .rg-eq i{position:relative;flex:1;height:100%;border-radius:6px 6px 0 0;background:linear-gradient(0deg,transparent,var(--rg-eq));transform-origin:50% 100%;transform:scaleY(.12)}
+.vg .rg-crew{position:absolute;left:38%;right:4px;bottom:-3px;display:flex;justify-content:space-around;align-items:flex-end}
+.vg .rg-buddy{width:42px;height:49px;transform-origin:50% 100%;overflow:visible}
+.rg-buddy .h{fill:none;stroke:var(--ink-3);stroke-width:7;stroke-linecap:round}
+.rg-buddy .k{fill:var(--rg-buddy-1)} .rg-buddy.b1 .k{fill:var(--rg-buddy-2)} .rg-buddy.b2 .k{fill:var(--rg-buddy-3)}
+.rg-buddy .s{fill:var(--rg-shade)} .rg-buddy .e{fill:var(--on-ink)}
+.rg-buddy .m{fill:none;stroke:var(--on-ink);stroke-width:2;stroke-linecap:round}
+@media (max-height:715px){.vg .rg-crew{display:none}}
+@media (min-height:760px){.vg .rg-buddy{width:58px;height:68px}}
+.vg .rg-lane.bump{animation:rg-bump .13s ease-out}
+@keyframes rg-bump{0%{transform:scale(1.018)}100%{transform:none}}
+.vg .rg-fly{position:absolute;left:var(--rg-hit,20%);top:var(--rg-fly-y0,100px);width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid var(--rg-on);background:var(--don);opacity:0;pointer-events:none;z-index:1}
+.vg .rg-fly[data-c=ka]{background:var(--ka)}
+.vg .rg-fly.go{animation:rg-fly .42s cubic-bezier(.3,.5,.6,1)}
+@keyframes rg-fly{0%{opacity:1;transform:none}45%{opacity:1;transform:translate(calc(var(--rg-fly-x)*.5),calc(var(--rg-fly-y)*1.15)) scale(.8)}100%{opacity:0;transform:translate(var(--rg-fly-x),var(--rg-fly-y)) scale(.3)}}
+.rg-fw{position:absolute;width:0;height:0}
+.rg-bg .rg-fw i{left:-3px;top:-3px;width:6px;height:16px;border-radius:3px;background:var(--rg-gold);opacity:0;transform-origin:50% 3px}
+.rg-bg .rg-fw i:nth-child(3n){background:var(--rg-buddy-2)} .rg-bg .rg-fw i:nth-child(3n+1){background:var(--rg-buddy-3)}
+.rg-fw.go i{animation:rg-spark .8s ease-out}
+.rg-fw.loop i{animation:rg-spark 1.1s ease-out 3 both} .rg-fw.loop:nth-child(2) i{animation-delay:.35s} .rg-fw.loop:nth-child(3) i{animation-delay:.7s}
+@keyframes rg-spark{0%{opacity:0;transform:rotate(var(--a)) translateY(-6px) scaleY(.4)}15%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-96px)}}
+.vg .rg[data-heat="1"] .rg-combo,.vg .rg[data-heat="2"] .rg-combo{color:var(--rg-gold)}
